@@ -337,9 +337,16 @@ Work is divided vertically by feature and horizontally by design/engineering spe
   app/challenges/page.tsx
   components/layout/Sidebar.tsx
   components/layout/CaseStudyHeader.tsx
+  components/layout/MotionRoot.tsx
+  components/layout/ProofModal.tsx
+  components/layout/ShortcutsModal.tsx
+  components/layout/ThemeProvider.tsx
+  components/layout/ThemeToggle.tsx
+  components/visualizers/TreeCanvasView.tsx
   components/ui/ExecutionScrubber.tsx
   components/ui/ChallengeCard.tsx
   components/workbench/ChallengeStatusBanner.tsx
+  components/workbench/CaseStudyWorkbench.tsx
   components/visualizers/StackGarageView.tsx
   components/visualizers/QueueLaneView.tsx
   components/visualizers/HanoiBoardView.tsx
@@ -359,11 +366,14 @@ Work is divided vertically by feature and horizontally by design/engineering spe
   components/ui/Card.tsx
   components/ui/Badge.tsx
   components/ui/LogTable.tsx
+  components/ui/Modal.tsx
+  components/ui/Toast.tsx
   components/ui/MemoryInspectorCard.tsx
   components/ui/AlgorithmTracerCard.tsx
   components/layout/ConceptGuideTabs.tsx
   components/layout/ShortcutFooterBar.tsx
   components/visualizers/TreeCanvasView.tsx
+  components/visualizers/HanoiVictoryModal.tsx
   ```
 
 ## 4. Sprint Schedule in Detail (November 16 to 20, 2026)
