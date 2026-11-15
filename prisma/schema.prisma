@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum CaseStudyType {
+  STACK_PARKING
+  QUEUE_PARKING
+  BINARY_TREE
+  BST
+  TOWERS_OF_HANOI
+}
+
+enum ParkingAction {
+  ARRIVE
+  TEMP_EXIT
+  DEPART
+  RE_ENTER
+  REJECTED
+}
+
+model SimulationLog {
+  id            String        @id @default(cuid())
+  caseStudy     CaseStudyType
+  vehicleNumber Int?
+  action        ParkingAction
+  slotIndex     Int?
+  message       String        @db.VarChar(255)
+  createdAt     DateTime      @default(now())
+
+  @@index([caseStudy, createdAt(sort: Desc)])
+}
+
+model SavedTree {
+  id        String        @id @default(cuid())
+  treeType  CaseStudyType
+  rawInput  String        @db.VarChar(500)
+  inorder   String        @db.VarChar(500)
+  preorder  String        @db.VarChar(500)
+  postorder String        @db.VarChar(500)
+  createdAt DateTime      @default(now())
+
+  @@index([treeType, createdAt(sort: Desc)])
+}
+
+model HanoiScore {
+  id              String   @id @default(cuid())
+  playerName      String   @db.VarChar(50)
+  diskCount       Int
+  movesUsed       Int
+  optimalMoves    Int
+  durationSeconds Int
+  createdAt       DateTime @default(now())
+
+  @@index([diskCount, movesUsed(sort: Asc)])
+}
+
+model ChallengeScore {
+  id              String        @id @default(cuid())
+  playerName      String        @db.VarChar(50)
+  challengeId     String        @db.VarChar(60)
+  challengeTitle  String        @db.VarChar(120)
+  caseStudy       CaseStudyType
+  difficulty      String        @db.VarChar(20)
+  xpEarned        Int
+  durationSeconds Int
+  createdAt       DateTime      @default(now())
+
+  @@index([challengeId, xpEarned(sort: Desc), durationSeconds(sort: Asc)])
+  @@index([caseStudy, createdAt(sort: Desc)])
+}
+

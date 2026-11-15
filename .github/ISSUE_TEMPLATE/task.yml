@@ -1,0 +1,54 @@
+name: Sprint Task
+description: Track a feature, UI deliverable, or test task across the 4-Tier architecture
+title: "[Task]: "
+labels: ["type:feature"]
+body:
+  - type: input
+    id: summary
+    attributes:
+      label: Task summary
+      placeholder: Short summary of what needs to be built
+    validations:
+      required: true
+  - type: dropdown
+    id: owner
+    attributes:
+      label: Owner
+      options:
+        - Yanah Tarroza
+        - Vittorio Polo
+        - John Patrick Buslon
+        - Tricia Mae Florendo
+    validations:
+      required: true
+  - type: dropdown
+    id: layer
+    attributes:
+      label: Layer
+      options:
+        - Presentation
+        - Business
+        - Persistence
+        - Database
+        - DevOps / Docs
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Target files
+      placeholder: List exact file paths owned by the assignee
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      placeholder: Checklist of verifiable outcomes
+    validations:
+      required: true
+  - type: input
+    id: tests
+    attributes:
+      label: Related test IDs
+      placeholder: e.g. TC-01, TC-02

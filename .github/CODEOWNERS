@@ -1,0 +1,64 @@
+# Replace placeholder GitHub handles (@YANAH-GH, @VITTORIO-GH, @JOHNPATRICK-GH, @TRICIAMAE-GH) with real team usernames.
+
+# Yanah Tarroza (Lead Developer)
+/.github/workflows/ci.yml @YANAH-GH
+/.env.example @YANAH-GH
+/.gitignore @YANAH-GH
+/next.config.ts @YANAH-GH
+/vercel.json @YANAH-GH
+/requirements.txt @YANAH-GH
+/package.json @YANAH-GH
+/tsconfig.json @YANAH-GH
+/prisma/schema.prisma @YANAH-GH
+/core/types/dsa.types.ts @YANAH-GH
+/core/dsa/towersOfHanoi.ts @YANAH-GH
+/core/dsa/challengeGrader.ts @YANAH-GH
+/server/ @YANAH-GH
+/app/api/ @YANAH-GH
+/lib/submitChallengeScore.ts @YANAH-GH
+/app/case-studies/hanoi/page.tsx @YANAH-GH
+/app/leaderboard/page.tsx @YANAH-GH
+/README.md @YANAH-GH
+/project-management.md @YANAH-GH
+/architecture/ @YANAH-GH
+
+# Vittorio Polo (Developer)
+/core/dsa/parkingStack.ts @VITTORIO-GH
+/core/dsa/parkingQueue.ts @VITTORIO-GH
+/core/dsa/binaryTree.ts @VITTORIO-GH
+/core/dsa/binarySearchTree.ts @VITTORIO-GH
+/core/dsa/presetsAndTheory.ts @VITTORIO-GH
+/hooks/ @VITTORIO-GH
+/app/case-studies/stack-parking/page.tsx @VITTORIO-GH
+/app/case-studies/queue-parking/page.tsx @VITTORIO-GH
+/app/case-studies/binary-tree/page.tsx @VITTORIO-GH
+/app/case-studies/bst/page.tsx @VITTORIO-GH
+/tests/ @VITTORIO-GH
+
+# John Patrick Buslon (UI/UX Designer)
+/app/globals.css @JOHNPATRICK-GH
+/app/layout.tsx @JOHNPATRICK-GH
+/app/page.tsx @JOHNPATRICK-GH
+/app/challenges/page.tsx @JOHNPATRICK-GH
+/components/layout/Sidebar.tsx @JOHNPATRICK-GH
+/components/layout/CaseStudyHeader.tsx @JOHNPATRICK-GH
+/components/ui/ExecutionScrubber.tsx @JOHNPATRICK-GH
+/components/ui/ChallengeCard.tsx @JOHNPATRICK-GH
+/components/visualizers/StackGarageView.tsx @JOHNPATRICK-GH
+/components/visualizers/QueueLaneView.tsx @JOHNPATRICK-GH
+/components/visualizers/HanoiBoardView.tsx @JOHNPATRICK-GH
+
+# Tricia Mae Florendo (UI/UX Designer)
+/app/dashboard/page.tsx @TRICIAMAE-GH
+/components/dashboard/ @TRICIAMAE-GH
+/components/leaderboard/ @TRICIAMAE-GH
+/components/workbench/ @TRICIAMAE-GH
+/components/ui/Button.tsx @TRICIAMAE-GH
+/components/ui/Card.tsx @TRICIAMAE-GH
+/components/ui/Badge.tsx @TRICIAMAE-GH
+/components/ui/LogTable.tsx @TRICIAMAE-GH
+/components/ui/MemoryInspectorCard.tsx @TRICIAMAE-GH
+/components/ui/AlgorithmTracerCard.tsx @TRICIAMAE-GH
+/components/layout/ConceptGuideTabs.tsx @TRICIAMAE-GH
+/components/layout/ShortcutFooterBar.tsx @TRICIAMAE-GH
+/components/visualizers/TreeCanvasView.tsx @TRICIAMAE-GH
