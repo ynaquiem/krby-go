@@ -85,7 +85,7 @@ Tasks 1-14 and 18-26 --> Task 15 tests --> Task 16 QA --> Task 17 release
   3. Export the `globalThis` Prisma singleton in `server/db.ts`.
 * **Done Criteria:** `npx prisma generate` succeeds and CI builds cleanly.
 
-### Task 2: Lock Spec-Driven Development (SDD) Contracts
+### Task 2: Lock Spec-Driven Development (SDD) 
 
 * **Owner:** Yanah Tarroza (Lead Developer)
 * **Targets:** `core/types/dsa.types.ts`
