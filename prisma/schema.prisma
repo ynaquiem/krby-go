@@ -16,6 +16,12 @@ enum CaseStudyType {
   TOWERS_OF_HANOI
 }
 
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
 enum ParkingAction {
   ARRIVE
   TEMP_EXIT
@@ -24,7 +30,7 @@ enum ParkingAction {
   REJECTED
 }
 
-model SimulationLog {
+model ParkingSimulationLog {
   id            String        @id @default(cuid())
   caseStudy     CaseStudyType
   vehicleNumber Int?
@@ -38,6 +44,8 @@ model SimulationLog {
 
 model SavedTree {
   id        String        @id @default(cuid())
+  clientId  String?       @db.VarChar(64)
+  author    String        @default("Anonymous") @db.VarChar(50)
   treeType  CaseStudyType
   rawInput  String        @db.VarChar(500)
   inorder   String        @db.VarChar(500)
@@ -50,28 +58,33 @@ model SavedTree {
 
 model HanoiScore {
   id              String   @id @default(cuid())
+  clientId        String   @db.VarChar(64)
   playerName      String   @db.VarChar(50)
   diskCount       Int
   movesUsed       Int
   optimalMoves    Int
   durationSeconds Int
+  updatedAt       DateTime @updatedAt
   createdAt       DateTime @default(now())
 
-  @@index([diskCount, movesUsed(sort: Asc)])
+  @@unique([clientId, diskCount])
+  @@index([diskCount, movesUsed(sort: Asc), durationSeconds(sort: Asc)])
 }
 
 model ChallengeScore {
   id              String        @id @default(cuid())
+  clientId        String        @db.VarChar(64)
   playerName      String        @db.VarChar(50)
   challengeId     String        @db.VarChar(60)
   challengeTitle  String        @db.VarChar(120)
   caseStudy       CaseStudyType
-  difficulty      String        @db.VarChar(20)
+  difficulty      Difficulty
   xpEarned        Int
   durationSeconds Int
+  updatedAt       DateTime      @updatedAt
   createdAt       DateTime      @default(now())
 
+  @@unique([clientId, challengeId])
   @@index([challengeId, xpEarned(sort: Desc), durationSeconds(sort: Asc)])
   @@index([caseStudy, createdAt(sort: Desc)])
 }
-
