@@ -1,5 +1,7 @@
 # UI Architecture Plan: DSA Interactive Learning Platform (Neobrutalism Edition)
 
+**Version:** 3.1 (adds Passwordless Player Profiles, full-screen Hero, and loading, offline and error screens)
+
 **Design Tokens File:** `app/globals.css`
 
 **Theme Direction:** Tactile Neobrutalism (Crisp Ink Borders, Hard Offset Shadows, High-Contrast Pastel & Acid Surfaces, Playful Editorial Typography)
@@ -8,7 +10,7 @@
 
 **Engineering Binding Partners:** Yanah Tarroza (Lead Developer) & Vittorio Polo (Developer)
 
-> **Design Ownership Note:** This document defines the **architectural contracts, 3-mode learning lab layout, complete 9-screen inventory (`SCR-00` to `SCR-08`), token structure, user/system flows, Recharts Dashboard visualization & Search layout, Global Leaderboard across all 15 challenges, component props, and accessibility rules** for the 4-Tier Layered Architecture. Every screen description uses plain, learner-friendly wording with zero em dashes.
+> **Design Ownership Note:** This document defines the **architectural contracts, 3-mode learning lab layout, complete 9-screen inventory (`SCR-00` to `SCR-08`), token structure, user/system flows, Recharts Dashboard visualization & Search layout, Global Leaderboard across all 15 challenges, component props, and accessibility rules** for the 4-Tier Layered Architecture. Version 3.1 adds the **Passwordless Player Profile UI (Section 13)**, the **full-screen Hero (Section 13.2)**, and the **loading, offline and error screens (Section 14)**. Every screen description uses plain, learner-friendly wording with zero em dashes.
 
 ## 0. Designer's Quick Guide: From Figma to Working Code
 
@@ -42,6 +44,7 @@
 | Button hover/press | `transition hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none` |
 | Keyboard focus ring | `focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo` |
 | Min touch size | `min-h-[44px] min-w-[44px]` |
+| Theme-safe colors | Token classes only: `bg-canvas`, `bg-surface`, `bg-surface-muted`, `border-ink`, `text-primary`, `text-secondary`, `bg-accent-*`, `shadow-brutal-*`. Never use `dark:` color classes, raw hex colors, or arbitrary shadow values such as `shadow-[4px_4px_0px_#000]`. The CSS variables switch with `[data-theme]`, so one class works in both modes. If a token class is missing, add it to `app/globals.css`. |
 
 ### 0.4 Animations (`motion/react`)
 
@@ -53,7 +56,8 @@
 
 * Text contrast at least **4.5:1** (`--text-on-accent: #141413` on all bright fills).
 * Use semantic `<button>` and `<a>` elements with `aria-label` on icon-only buttons.
-* Zero emojis in application UI; use crisp SVG icons from `lucide-react`.
+* Zero emojis in application UI; use crisp SVG icons from `lucide-react`. Warnings use an icon plus a plain sentence, not an emoji or an em dash.
+* Every animation respects `prefers-reduced-motion` (`motion-safe:` classes, or a `@media (prefers-reduced-motion: reduce)` override).
 
 ## 1. Visual Theme Direction & 3-Mode Learning Lab Paradigm
 
@@ -90,7 +94,7 @@
 ```
 
 * **Mode 1 (`Algorithm Visualizer`):** Timeline scrubbing (`0.5x` to `3x`), live Memory/Call Stack inspector, and Synchronized Algorithm Tracer.
-* **Mode 2 (`Interactive Challenge`):** Manual sandbox controls, Challenge Status Banner with editable Leaderboard Player Name, auto-graded verification, and automatic submission to PostgreSQL / offline cache.
+* **Mode 2 (`Interactive Challenge`):** Manual sandbox controls, Challenge Status Banner ("Playing as <name>" with an `Edit name` button), auto-graded verification, and automatic submission to PostgreSQL / offline cache.
 * **Mode 3 (`Theory & Proof`):** Simple real-world analogies, Time/Space breakdowns, algorithm rules, safety checks, and accurate step-by-step mathematical proofs.
 
 ## 2. Core Learning Platform Features
@@ -102,6 +106,9 @@
 5. **Mastery Dashboard with Recharts Progress Chart & Search (`SCR-06`):** Displays a Recharts `LineChart` tracking completion percentages (`0%` to `100%`) over time for all 5 case study labs plus live Search across the 5 labs/badges, all 15 Challenge Arena challenges, and simulation activity.
 6. **Global Leaderboard for All 15 Guided Challenge Arena Challenges (`SCR-08`):** Unifies rankings across all 15 Challenge Arena tasks (filterable by Case Study, Difficulty, Challenge, and Search), Towers of Hanoi Hall of Fame (`/api/scores`), and Saved Binary/BST Tree Gallery (`/api/trees`).
 7. **Global Keyboard Shortcuts & Shareable URL State:** Supports `Space` (Play/Pause), `ArrowRight` (Step Next), `ArrowLeft` (Step Prev), `R` (Reset), `1`/`2`/`3` (mode tabs), and URL query parameters (`?mode=challenge&challengeId=...`).
+8. **Passwordless Player Profiles (Section 13):** A nickname, a generated avatar, and a private browser ID. No login, no password, no email. One personal-best row per challenge, and a `You` badge on the leaderboard.
+9. **Full-Screen Hero with Live Mini Hanoi Demo (Section 13.2):** The home page opens with a headline, three stat pills, two clear buttons, and a real 3-disk Hanoi solve playing on a retro window.
+10. **Loading, Offline & Error Recovery (Section 14):** Boot screen, sticky connection banner, skeleton placeholders, and friendly error and 404 screens. Labs keep working offline.
 
 ## 3. Color Palettes & Theming (Light & Dark Modes)
 
@@ -137,11 +144,11 @@ All bright accent fills pair with `#141413` (`--text-on-accent`) in both Light a
 
 ## 6. Complete Screen Inventory & Count
 
-The platform consists of **9 Core Routed Screens (`SCR-00` to `SCR-08`)**, **3 Standardized Learning Modes** inside each case study, and **4 Overlays/Modals**:
+The platform consists of **9 Core Routed Screens (`SCR-00` to `SCR-08`)**, **3 Standardized Learning Modes** inside each case study, and **5 Overlays/Modals** (plus 4 system screens: boot, error, 404, and root error):
 
 | Screen ID | Route | Screen Name | Simple Learner Description |
 | :--- | :--- | :--- | :--- |
-| `SCR-00` | `/` | Overview Hub | Welcome page with all 5 interactive labs and links to your Dashboard, Challenge Arena, and Global Leaderboard. |
+| `SCR-00` | `/` | Overview Hub | A full-screen welcome with a live Towers of Hanoi demo, then all 5 interactive labs and links to your Dashboard, Challenge Arena, and Global Leaderboard. |
 | `SCR-01` | `/case-studies/stack-parking` | Case Study #1: Stack Parking Garage | Watch how cars enter and back out of a narrow dead-end garage using Last-In, First-Out rules. |
 | `SCR-02` | `/case-studies/queue-parking` | Case Study #2: Queue Parking Lane | See how a one-way drive-through lane lets the front car exit without blocking traffic. |
 | `SCR-03` | `/case-studies/binary-tree` | Case Study #3: Binary Tree & Traversals | Build balanced binary trees from lists or math expressions like `A+B^C/D*E^F-G*H` and `A+BC/DEF-GH`, then step through Preorder, Inorder, and Postorder. |
@@ -150,6 +157,15 @@ The platform consists of **9 Core Routed Screens (`SCR-00` to `SCR-08`)**, **3 S
 | `SCR-06` | `/dashboard` | Learner Mastery Dashboard | View your progress chart over time for all 5 labs, unlock badges, track XP and streaks, and search any lab, challenge, or activity. |
 | `SCR-07` | `/challenges` | Guided Challenge Arena (15 Tasks) | Pick from 15 hands-on Beginner, Intermediate, and Boss tasks to practice and earn XP. |
 | `SCR-08` | `/leaderboard` | Global Leaderboard & Saved Trees | Compare rankings across all 15 Guided Challenge Arena challenges, check Towers of Hanoi fastest solves, and reopen saved trees. |
+
+**System screens (not routed hubs):**
+
+| Screen | File | Simple Learner Description |
+| :--- | :--- | :--- |
+| Boot screen | `app/loading.tsx` | A small Hanoi animation while a page loads. |
+| Error screen | `app/error.tsx` | "Something went wrong while loading this page. Your progress is safe on this device." with a retry button. |
+| Not found | `app/not-found.tsx` | "We could not find that page." with two ways back. |
+| Root error | `app/global-error.tsx` | The same message as the error screen, for crashes in the root layout. |
 
 ## 7. User Journey & Execution Flows (Mermaid Diagrams)
 
@@ -201,6 +217,26 @@ flowchart TD
     OUTCOME -->|"See Progress Chart & XP"| SCR06
 ```
 
+### 7.2 Player Identity & Offline Flow
+
+```mermaid
+flowchart TD
+    OPEN["Learner opens /case-studies/* or /challenges"] --> LOADED{"Profile loaded and not onboarded and not dismissed this tab?"}
+    LOADED -->|"Yes"| MODAL["Welcome Nickname Modal"]
+    LOADED -->|"No"| PLAY["Play the lab"]
+    MODAL -->|"Start Exploring"| SAVED["Name saved + toast NOTIF-06"]
+    MODAL -->|"Continue as Guest"| GUEST["AlgoExplorer #NN saved"]
+    MODAL -->|"Esc or backdrop"| DISMISS["Dismissed for this tab only"]
+    SAVED --> PLAY
+    GUEST --> PLAY
+    DISMISS --> PLAY
+    PLAY -->|"Clear a challenge"| NAME["ensurePlayerName() assigns a guest name if needed"]
+    NAME --> SEND["publishChallengeScore through fetchWithSlowDetection"]
+    SEND -->|"200 or 201"| DONE["Leaderboard shows personal best + You badge"]
+    SEND -->|"Offline, timeout, or 503"| QUEUE["Saved on this device + banner"]
+    QUEUE -->|"online event, retries 2s 4s 8s 30s"| SEND
+```
+
 ## 8. Information Architecture & Navigation Shell (`app/layout.tsx`)
 
 ```
@@ -208,6 +244,7 @@ flowchart TD
 │ COLLAPSIBLE SIDEBAR (250px) │ WORKBENCH HEADER BAR (64px)                         │
 │                             │ [Case Study Title] [Paradigm Pill]                  │
 │ [Logo: DSA.LAB]             │ [Visualizer] [Challenge] [Theory & Proof]           │
+│ [Avatar] Name [Pencil]      │                                                     │
 │                             ├─────────────────────────────────────────────────────┤
 │ PLATFORM HUBS               │ WORKSPACE STAGE (max-w-6xl mx-auto px-4 md:px-8)    │
 │ • Overview Hub (/)          │                                                     │
@@ -227,11 +264,13 @@ flowchart TD
 └─────────────────────────────┴─────────────────────────────────────────────────────┘
 ```
 
+`NetworkStatusBanner` renders as the first child of the main shell (`sticky top-0 z-50`), so it sits above the Sidebar and the header. The profile pill sits directly under the logo and is repeated at the top of the mobile drawer.
+
 ## 9. Detailed Screen-by-Screen Specifications
 
 ### 9.1 Hubs (`SCR-00`, `SCR-06`, `SCR-07`, `SCR-08`)
 
-* **`SCR-00`: Overview Hub (`/`)**: Simple hero introduction, 5 Case Study Bento Cards (`Visualizer` & `Challenge` launch buttons), and 3 Quick-Access cards linking directly to Mastery Dashboard (`SCR-06`), 15-Challenge Arena (`SCR-07`), and Global Leaderboard (`SCR-08`).
+* **`SCR-00`: Overview Hub (`/`)**: Full-screen Hero (Section 13.2) followed by `<section id="case-studies-grid">` holding 5 Case Study Bento Cards (`Visualizer` & `Challenge` launch buttons), and 3 Quick-Access cards linking directly to Mastery Dashboard (`SCR-06`), 15-Challenge Arena (`SCR-07`), and Global Leaderboard (`SCR-08`).
 * **`SCR-06`: Learner Mastery Dashboard (`/dashboard`)**:
   * Search bar in header filtering the 5 labs/badges, all 15 Guided Challenge Arena challenges (with direct Launch buttons), and recent simulation activity.
   * Top metrics row: Mastery Completion Ring (`X / 15`), Total XP (`up to 1,750 XP`), and Daily Study Streak.
@@ -239,7 +278,7 @@ flowchart TD
   * 5 Mastery Badge cards (`LIFO Master`, `FIFO Traffic Controller`, `Tree Walker`, `Balanced Architect`, `Optimal Recursion 2^N - 1`) and filtered Activity Feed.
 * **`SCR-07`: Guided Challenge Arena (`/challenges`)**: Filterable directory (`All (15)`, `Beginner`, `Intermediate`, `Boss`) routing directly into Challenge Mode (`/case-studies/[slug]?mode=challenge&challengeId=...`).
 * **`SCR-08`: Global Leaderboard & Saved Trees (`/leaderboard`)**:
-  * **Section 1 (`ChallengeLeaderboard`):** Global leaderboard across **all 15 Guided Challenge Arena challenges** with Top 3 XP Leaders cards, Case Study filter tabs, Difficulty filter tabs, 15 individual challenge filter pills, Search bar, and ranked table.
+  * **Section 1 (`ChallengeLeaderboard`):** Global leaderboard across **all 15 Guided Challenge Arena challenges** (one personal-best row per player per challenge, with a `You` badge on your own rows) with Top 3 XP Leaders cards, Case Study filter tabs, Difficulty filter tabs, 15 individual challenge filter pills, Search bar, and ranked table.
   * **Section 2 (`HallOfFame`):** Towers of Hanoi optimal efficiency leaderboard filterable by disk count (`3` to `7`).
   * **Section 3 (`TreeGallery`):** Saved Binary Tree and BST configurations with `Open in Visualizer` links.
 
@@ -251,7 +290,7 @@ flowchart TD
 * **`SCR-04`: Binary Search Tree (`/case-studies/bst`)**
 * **`SCR-05`: Towers of Hanoi (`/case-studies/hanoi`)**
 
-All 5 workbenches display `ChallengeStatusBanner` in Challenge Mode (allowing learners to set their Leaderboard Name) and publish cleared challenges automatically to `/api/challenge-scores` with browser `localStorage` fallback.
+All 5 workbenches display `ChallengeStatusBanner` in Challenge Mode (showing "Playing as <name>" and an `Edit name` button that opens the nickname modal) and publish cleared challenges automatically to `/api/challenge-scores` with browser `localStorage` fallback.
 
 ## 10. Component Contracts
 
@@ -259,18 +298,128 @@ All 5 workbenches display `ChallengeStatusBanner` in Challenge Mode (allowing le
 | :--- | :--- | :--- |
 | `CaseStudyHeader` | `components/layout/CaseStudyHeader.tsx` | `title`, `paradigmBadge`, `activeMode`, `onModeChange`, `complexity` |
 | `CaseStudyWorkbench` | `components/workbench/CaseStudyWorkbench.tsx` | `slug`, `stageContent`, `scrubberSlot`, `challengeDockSlot`, `memoryConfig`, `tracerConfig` |
-| `ChallengeStatusBanner` | `components/workbench/ChallengeStatusBanner.tsx` | `challenge`, `isCompleted`, `playerName`, `onPlayerNameChange` |
+| `ChallengeStatusBanner` | `components/workbench/ChallengeStatusBanner.tsx` | `challenge`, `isCompleted`, `playerName`, `onEditName` |
 | `LabProgressChart` | `components/dashboard/LabProgressChart.tsx` | `completions: ChallengeCompletionEntry[]` |
-| `ChallengeLeaderboard` | `components/leaderboard/ChallengeLeaderboard.tsx` | `scores: ChallengeScoreRecord[]`, `loading`, `offlineNotice` |
+| `ChallengeLeaderboard` | `components/leaderboard/ChallengeLeaderboard.tsx` | `scores: ChallengeScoreRecord[]` (each may carry `isYou?`), `loading`, `offlineNotice` |
 | `ShortcutFooterBar` | `components/layout/ShortcutFooterBar.tsx` | `onOpenProofModal: () => void` |
 | `TreeCanvasView` | `components/visualizers/TreeCanvasView.tsx` | `root`, `activeNodeId`, `visitedIds`, `showDirectionLabels?` |
+| `AvatarBadge` | `components/ui/AvatarBadge.tsx` | `seed`, `name`, `size?: 'sm' \| 'md'`, `label?` |
+| `WelcomeNicknameModal` | `components/layout/WelcomeNicknameModal.tsx` | No props. Reads the profile through `useLearnerProgress`. |
+| `HeroSection` | `components/home/HeroSection.tsx` | `onLaunchLab`, `onEnterArena`, `previewSlot` |
+| `MiniHanoiPreview` | `components/home/MiniHanoiPreview.tsx` | `autoPlay?` (default `true`), `intervalMs?` (default `1200`) |
+| `NetworkStatusBanner` | `components/ui/NetworkStatusBanner.tsx` | No props. Listens to browser and `dsa:*` events. |
+| `SkeletonCard` | `components/ui/SkeletonCard.tsx` | `variant: 'card' \| 'row' \| 'chart' \| 'podium'`, `count?` |
+| `HanoiVictoryModal` | `components/visualizers/HanoiVictoryModal.tsx` | The submit callback takes no name argument. Shows "Submitting as <name>" and a `Change` button. |
 
 ## 11. Modals & Notifications
 
-* **Toasts:** `NOTIF-01` (Garage Full), `NOTIF-02` (BST Duplicate Ignored), `NOTIF-03` (Illegal Hanoi Drop), `NOTIF-04` (Challenge Cleared + Score Published), `NOTIF-05` (Synced to PostgreSQL / Offline Fallback).
-* **Modals:** `HanoiVictoryModal`, `ProofModal` (accurate step-by-step mathematical proofs), `ShortcutsModal`, and Mobile Nav Drawer.
+* **Toasts:** `NOTIF-01` (Garage Full), `NOTIF-02` (BST Duplicate Ignored), `NOTIF-03` (Illegal Hanoi Drop), `NOTIF-04` (Challenge Cleared + Score Published), `NOTIF-05` (Synced to PostgreSQL / Offline Fallback), `NOTIF-06` (Nickname saved).
+* **Modals:** `WelcomeNicknameModal` (welcome and rename modes), `HanoiVictoryModal`, `ProofModal` (accurate step-by-step mathematical proofs), `ShortcutsModal`, and Mobile Nav Drawer.
 
 ## 12. Quality & Responsive Rules
 
 * Verified at `375px` (Mobile), `768px` (Tablet), and `1440px` (Desktop) across all 9 routed screens (`SCR-00` to `SCR-08`) in both Light and Dark themes.
 * Zero horizontal page overflow; dynamic SVG `viewBox` prevents tall expression trees from clipping.
+* The Hero, modal, banner, and error screens are also checked at these three widths, in both themes, and with `prefers-reduced-motion` on.
+* No hydration warnings: server and first client render match (components that depend on the profile return `null` or a skeleton until `isProfileLoaded`).
+
+## 13. Player Profile, Hero & Nickname UI (Version 3.1)
+
+### 13.1 Principles
+
+* **No login wall.** A learner can use every lab without choosing a name. A guest name is assigned silently at the first score.
+* **One identity everywhere.** The Sidebar pill, nickname modal, Hero, banners, and Victory Modal all read the same profile store, so a rename shows up everywhere at once.
+* **Plain words.** All copy is short and written for beginners. No emojis. No em dashes.
+
+### 13.2 Full-Screen Hero (`SCR-00`)
+
+* **Frame:** `min-h-[calc(100dvh-4rem)]`, grid `lg:grid-cols-[3fr_2fr]` with `gap-8` and `items-center`. One column on small screens: text first, demo second.
+* **Left column:**
+  * Badge (lime, mono): `CS-201 // INTERACTIVE DSA LEARNING LAB`.
+  * One `h1` (display font, `text-5xl` up to `md:text-7xl`): "See Algorithms Think. Step by Step."
+  * Subtitle: "Watch stacks, queues, trees, and recursion run one step at a time. Pick a lab, press play, then try the challenge yourself."
+  * Three stat pills: `5 Interactive Labs`, `15 Guided Challenges`, `0 Login Walls`.
+  * Primary button `Launch Learning Lab` (ArrowDown icon, lime) and secondary button `Enter Challenge Arena` (ArrowRight icon).
+* **Right column (`MiniHanoiPreview`):** Retro window frame `border-[3px] border-ink shadow-brutal-lg rounded-2xl bg-surface` with a title bar (three small square dots and the title `hanoi.demo`). It plays an optimal 3-disk solve from `TowersOfHanoiGame.generateOptimalSolution(3)` using the real `HanoiBoardView` (no Hanoi rules in the component). Only steps that move a disk, plus the starting position, are shown. After the last move it waits 2000 ms and loops.
+* **Demo controls:** three icon buttons with aria-labels (Play or Pause, Step, Replay), and a tap on the board toggles play. Caption (no `aria-live`): "Solving 3 disks in 7 moves". The timer pauses when the tab is hidden and when the learner prefers reduced motion (the demo starts paused).
+* **Launch behavior:** returning learner (`hasOnboarded`) scrolls to `#case-studies-grid` (`smooth`, or `auto` with reduced motion). New learner opens the nickname modal and scrolls after the `dsa:onboarding-complete` event. While the profile is still loading, the button behaves like the new-learner case. `Enter Challenge Arena` goes to `/challenges`.
+* **Fallback:** a static three-disk drawing with the same frame and caption can ship first, then be swapped for the live version without changing `HeroSection`.
+
+### 13.3 Welcome Nickname Modal
+
+Built on the existing `Modal` primitive. Mounted once in `app/layout.tsx` inside `ToastProvider`.
+
+| Part | Welcome mode (first visit) | Rename mode (pencil button) |
+| :--- | :--- | :--- |
+| Title | "Welcome to DSA.LAB" | "Change your nickname" |
+| Body | "Pick a nickname for the leaderboard. No account or password needed." | "Your scores keep their place. Only the name changes." |
+| Field | Text input with live `AvatarBadge` preview (initial `?` when empty) | Same |
+| Helper text | "2 to 20 characters. Letters, numbers, spaces, and . _ - # only." and a live counter (for example `7 / 20`) | Same |
+| Primary button | `Start Exploring` (ArrowRight icon) | `Save name` |
+| Secondary button | `Continue as Guest` | `Cancel` |
+
+* **Opens when** the profile is loaded, the learner has not onboarded, it was not dismissed in this tab, and the path starts with `/case-studies` or equals `/challenges`; or when `isOnboardingOpen` is true (rename mode if already onboarded).
+* **Keyboard and focus:** focus goes to the input on open, `Enter` submits, focus stays trapped, and `Esc` or the backdrop dismisses for this tab (welcome mode) or closes (rename mode).
+* **Validation:** `validatePlayerName`. The inline error appears only after the first submit attempt or blur, never on the first keystroke.
+* **Success:** toast `NOTIF-06` ("Nickname saved"), the modal closes, and `dsa:onboarding-complete` is dispatched for the Hero.
+* **Hydration:** returns `null` until `isProfileLoaded`.
+
+### 13.4 Sidebar Profile Pill
+
+* **Placement:** directly under the logo. Repeated at the top of the mobile drawer.
+* **States:**
+  * Loading: a skeleton pill.
+  * Not onboarded: a button "Choose a nickname".
+  * Onboarded: `AvatarBadge` (`sm`) + truncated name + a `Pencil` icon button.
+  * Collapsed sidebar: avatar only, with `aria-label="Edit nickname, currently <name>"`.
+* **Action:** the pencil calls `openOnboardingModal()`. No existing navigation item changes.
+
+### 13.5 Avatar Badge
+
+* **Sizes:** `sm` 32px and `md` 48px. `border-2 border-ink shadow-brutal-sm`.
+* **Shape:** `circle` (`rounded-full`), `square` (`rounded-xl`), or `diamond` (shell rotated 45 degrees, initials rotated back).
+* **Color:** the accent token chosen by `avatarFromSeed` (`bg-accent-<tone>`), with ink text (`--text-on-accent`) in both themes. Initials use the mono font (first two, or `AE` for a guest name).
+* **A11y:** `aria-hidden="true"` when the name is shown next to it. Pass `label` when it appears alone.
+
+### 13.6 Challenge Banner & Victory Modal Changes
+
+* `ChallengeStatusBanner` shows "Playing as <name>" and an `Edit name` button (`onEditName`). The free-text name input is removed.
+* `HanoiVictoryModal` shows "Submitting as <name>" and a `Change` text button. The page calls `ensurePlayerName()` right before it publishes a score.
+
+## 14. Loading, Offline & Error Screens (Version 3.1)
+
+### 14.1 Boot Screen (`app/loading.tsx`)
+
+* Server component with no hooks and no motion library. Centered window frame (`min-h-[calc(100dvh-4rem)]`, `border-[3px] border-ink shadow-brutal-lg rounded-2xl bg-surface`).
+* A peg and three disks (40px, 64px, 88px wide; yellow, mint, sky tokens) hop in turn using `.boot-disk-1` to `.boot-disk-3` (`disk-hop`, 2.4s loop, delays `0s`, `0.3s`, `0.6s`).
+* An indeterminate progress bar (`border-2 border-ink`, lime block using `bar-slide`, 1.6s loop) and the mono text `INITIALIZING DSA ENGINE...`.
+* `role="status"`, `aria-live="polite"`, and `<span className="sr-only">Loading the lab</span>`. All animations are off under `prefers-reduced-motion: reduce`.
+
+### 14.2 Network Status Banner
+
+Sticky bar (`sticky top-0 z-50 border-b-[3px] border-ink`, ink text on every bright fill, `role="status"`, `aria-live="polite"`). Slides down with `motion-safe:` classes only. One message at a time, in this priority: offline, then slow, then back online.
+
+| State | Text | Icon | Fill |
+| :--- | :--- | :--- | :--- |
+| Offline | "You are offline. Labs still work. Scores are saved on this device and will sync when you reconnect." | `WifiOff` | coral |
+| Slow | "Slow connection detected. Labs still work. Leaderboard saves will retry automatically." (with a close button, `aria-label="Dismiss connection notice"`) | `TriangleAlert` | yellow |
+| Back online | "Back online. Syncing saved results..." (shown for 3 seconds) | `Wifi` | mint |
+
+The slow state clears after 15 seconds or on `dsa:network-ok`. Online state comes from `useSyncExternalStore` (server snapshot is `true`).
+
+### 14.3 Skeleton Shapes (`SkeletonCard`)
+
+Base style: `bg-surface-muted border-2 border-ink rounded-2xl motion-safe:animate-pulse`. Wrapper has `aria-busy="true"` and a `sr-only` text "Loading content". The shapes are `aria-hidden="true"`. Heights match the real content so nothing jumps.
+
+| Variant | Shape | Used by |
+| :--- | :--- | :--- |
+| `card` | Rounded block with a title bar and two text lines | Dashboard metrics row (count 3), `TreeGallery` (count 3) |
+| `row` | One full-width table row (avatar circle, two text bars, number bar) | `ChallengeLeaderboard` (count 6), `HallOfFame` (count 6) |
+| `chart` | Large block with axis lines and a few bars | Dashboard in place of `LabProgressChart` |
+| `podium` | Three side-by-side blocks, the middle one taller | `ChallengeLeaderboard` Top 3 area |
+
+### 14.4 Error, 404 and Root Error Screens
+
+* **`app/error.tsx` (client):** Badge `ERR-<digest>` (or `ERR-LOCAL`), the text "Something went wrong while loading this page. Your progress is safe on this device.", primary `Retry Connection` (`RotateCw` icon, calls `reset()`), secondary link `Return to Overview Hub` (`Home` icon, to `/`). The error is logged with `console.error` inside `useEffect`. `error.message` and stack traces are never shown.
+* **`app/not-found.tsx`:** Badge `404`, "We could not find that page.", buttons `Return to Overview Hub` and `Open Challenge Arena` (to `/challenges`).
+* **`app/global-error.tsx` (client, stretch):** Own `<html lang="en" data-theme="light">` and `<body>`, imports `./globals.css`, same text as the error screen with a plain `<a href="/">` as the secondary action. Root layout errors bypass `error.tsx`, which is why this file exists.

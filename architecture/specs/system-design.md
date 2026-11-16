@@ -1,6 +1,6 @@
 # System Design Specification: DSA Interactive Learning Platform
 
-**Version:** 3.0 (9-Screen Learning Platform, Expression Trees, Recharts Dashboard & 15-Challenge Leaderboard Edition)
+**Version:** 3.1 (9-Screen Learning Platform, Expression Trees, Recharts Dashboard, 15-Challenge Leaderboard, Passwordless Player Profiles, Hero Landing & Offline Resilience Edition)
 
 **Architecture:** 4-Tier Layered (n-tier) Architecture + Spec-Driven Development (SDD)
 
@@ -11,6 +11,8 @@
 * [Project Management](../../project-management.md)
 
 > **Specification Scope:** This document defines the finalized system architecture, layer boundaries, Spec-Driven Development (SDD) data contracts (supporting our 3-Mode Case Study Workbench, Live Memory / Call Stack frames, Synchronized Algorithm Line Tracer, Balanced & Algebraic Expression Binary Trees, Recharts Mastery Progress Chart & Search, and 15-Challenge Auto-Grader + Global Leaderboard), PostgreSQL database schema, API endpoints, deployment topology, and verification test matrix across all 9 routed screens (`SCR-00` to `SCR-08`).
+>
+> **Version 3.1 additions:** (A) **Passwordless Player Profiles** (browser-generated `clientId`, nickname, deterministic avatar, one personal-best row per player per challenge), (B) **Full-screen Hero** with a live Mini Hanoi preview powered by the real engine, and (C) **Loading, offline and error resilience** (slow-network detection, offline queue with retries, skeleton screens, `loading.tsx`, `error.tsx`, `not-found.tsx`, `global-error.tsx`).
 
 ## 0. Plain-English Companion to This Specification
 
@@ -118,10 +120,10 @@ Each node has up to two children (`left`, `right`). Two construction paths share
 
 Example: a learner clears a Guided Challenge Arena task on any Case Study (Stack, Queue, Binary Tree, BST, or Hanoi).
 
-1. **Presentation:** The Case Study page calls `evaluateChallenge()` in `ChallengeGrader` and opens a celebration toast or submits via `publishChallengeScore()` using the learner's configured `playerName` from `ChallengeStatusBanner`.
-2. **Persistence Helper (`lib/submitChallengeScore.ts`):** Sends `POST /api/challenge-scores` with `{ playerName, challengeId, challengeTitle, caseStudy, difficulty, xpEarned, durationSeconds }`.
-3. **API Validation (`app/api/challenge-scores/route.ts`):** Validates JSON with `challengeScoreSchema` (`server/validators.ts`), cross-checks `challengeId`, `xpEarned`, and `caseStudy` against `CHALLENGE_CATALOG`, and returns `HTTP 400` if invalid.
-4. **Database (`prisma/schema.prisma`):** Writes a `ChallengeScore` row in PostgreSQL and returns `HTTP 201`. If offline or the database is unreachable (`503`), `useLearnerProgress` saves the record in `localStorage` (`dsa_portfolio_cache_v1`) so the Global Leaderboard still displays it.
+1. **Presentation:** The Case Study page calls `evaluateChallenge()` in `ChallengeGrader`, asks `useLearnerProgress` for `ensurePlayerName()` (which silently assigns a guest name such as `AlgoExplorer #47` if the learner never chose one), and submits via `publishChallengeScore()`. `ChallengeStatusBanner` only displays "Playing as <name>" and an `Edit name` button.
+2. **Persistence Helper (`lib/submitChallengeScore.ts`):** Sends `POST /api/challenge-scores` through `fetchWithSlowDetection` (`lib/apiClient.ts`) with `{ clientId, playerName, challengeId, challengeTitle, caseStudy, difficulty, xpEarned, movesUsed, durationSeconds }`.
+3. **API Validation (`app/api/challenge-scores/route.ts`):** Validates JSON with `challengeScoreSchema` (`server/validators.ts`), looks the challenge up in `CHALLENGE_CATALOG`, returns `HTTP 400` if the study, title, or difficulty differ, and always stores the catalog XP instead of the client's number.
+4. **Database (`prisma/schema.prisma`):** `server/upsertPersonalBest.ts` keeps ONE row per `clientId` and `challengeId`. It answers `201 created`, `200 improved`, or `200 kept_best`. If the learner is offline, the request times out, or the database is unreachable (`503`), the payload goes into the offline queue in `localStorage` and is resent later. Resending is safe because the upsert never creates duplicates.
 
 ---
 
@@ -182,10 +184,34 @@ Example: a learner clears a Guided Challenge Arena task on any Case Study (Stack
 
 | Layer | Folder Path | Core Responsibilities | Strict Architectural Rule |
 | :--- | :--- | :--- | :--- |
-| **Presentation Layer** | `app/`, `components/`, `hooks/` | Renders Tactile Neobrutalist UI across 9 screens, Recharts completion rate chart, Search panel, 3-mode switching (`Visualizer`, `Challenge`, `Theory`), animated snapshots, XP/badges, and Global Leaderboard. | Never implement `.push()`, `.pop()`, expression parsing, tree recursion, challenge grading rules, or SQL queries inside React components. |
-| **Business Layer** | `core/dsa/`, `core/types/` | Executes pure DSA rules, validates moves, parses Inorder lists and algebraic expressions (`A+B^C/D*E^F-G*H`, `A+BC/DEF-GH`), computes SVG coordinates, emits `MemoryFrame[]` and `activeCodeLine` metadata, stores simple accurate mathematical proofs, and grades all 15 challenges. | Zero imports from `react`, `next`, or `@prisma/client`. 100% pure TypeScript. |
-| **Persistence Layer** | `app/api/`, `server/`, `lib/` | Validates incoming JSON payloads with Zod (`server/validators.ts`), cross-checks challenge XP/study mappings, and persists via Prisma (`server/db.ts`). | Never trust unvalidated client input; enforce string bounds, expression limits, and catalog integrity checks before DB writes. |
-| **Database Layer** | `prisma/` | Stores relational records (`SimulationLog`, `SavedTree`, `HanoiScore`, `ChallengeScore`) with indexed timestamps and rankings. | Accessed exclusively through the Persistence Layer Prisma singleton (`server/db.ts`). |
+| **Presentation Layer** | `app/`, `components/`, `hooks/` | Renders Tactile Neobrutalist UI across 9 screens, full-screen Hero, nickname modal and avatar, Recharts completion rate chart, Search panel, 3-mode switching (`Visualizer`, `Challenge`, `Theory`), animated snapshots, XP/badges, Global Leaderboard, skeleton screens, and the network status banner. | Never implement `.push()`, `.pop()`, expression parsing, tree recursion, challenge grading rules, or SQL queries inside React components. |
+| **Business Layer** | `core/dsa/`, `core/types/` | Executes pure DSA rules, validates moves, parses Inorder lists and algebraic expressions (`A+B^C/D*E^F-G*H`, `A+BC/DEF-GH`), computes SVG coordinates, emits `MemoryFrame[]` and `activeCodeLine` metadata, stores simple accurate mathematical proofs, grades all 15 challenges, validates nicknames, builds guest names, avatar seeds and client IDs (`playerProfile.ts`), and decides whether a new run beats a personal best (`personalBest.ts`). | Zero imports from `react`, `next`, or `@prisma/client`. 100% pure TypeScript. |
+| **Persistence Layer** | `app/api/`, `server/`, `lib/` | Validates incoming JSON payloads with Zod (`server/validators.ts`), cross-checks challenge XP/study mappings against `CHALLENGE_CATALOG`, applies personal-best upserts (`server/upsertPersonalBest.ts`), and persists via Prisma (`server/db.ts`). Client helpers in `lib/` (`submitChallengeScore.ts`, `apiClient.ts`) detect slow or failed networks. | Never trust unvalidated client input; enforce string bounds, expression limits, and catalog integrity checks before DB writes. |
+| **Database Layer** | `prisma/` | Stores relational records (`SimulationLog`, `SavedTree`, `HanoiScore`, `ChallengeScore`) with indexed timestamps, rankings, and unique personal-best keys (`clientId` + `challengeId` or `diskCount`). | Accessed exclusively through the Persistence Layer Prisma singleton (`server/db.ts`). |
+
+### 1.3 Passwordless Player Profiles (Identity Without Login)
+
+The platform promises **0 Login Walls**. A learner is recognized by a random `clientId` created in the browser, not by an account.
+
+| Item | Rule |
+| :--- | :--- |
+| **Where it lives** | `localStorage` key `dsa_learner_profile`, read through a `useSyncExternalStore` store (`hooks/learnerStore.ts`). A constant server snapshot keeps server and first client render identical, so there are no hydration warnings. |
+| **`clientId`** | UUID v4. Uses `crypto.randomUUID()` when available, otherwise `makeClientId()` (`randomUUID` is undefined on plain `http://`, for example a teammate testing over a LAN). |
+| **Nickname** | 2 to 20 characters. Letters, numbers, spaces, and `. _ - #` only. The first character must be a letter or number. Checked by `validatePlayerName` in the browser and again by Zod on the server. |
+| **Guest name** | `AlgoExplorer #10` to `AlgoExplorer #99`. Assigned silently the first time a score is submitted if the learner never chose a name. |
+| **Avatar** | Derived from `avatarSeed` and the name by `avatarFromSeed` (shape, accent tone, initials). Nothing is uploaded. |
+| **Privacy** | `clientId` works like a private card number. It is sent on writes, never returned by any `GET`, and never placed in a URL. `GET` routes compute `isYou` from an `x-client-id` request header. |
+| **Dismiss rule** | The welcome modal appears on `/case-studies/*` and `/challenges` only. `Esc` or the backdrop dismisses it for the current tab (`sessionStorage` key `dsa_onboarding_dismissed`). |
+| **Rename** | Renaming keeps the same `clientId` and updates the name on every old row of that player (`propagateRename`). |
+
+### 1.4 Offline & Slow-Network Resilience
+
+1. **Detect:** `fetchWithSlowDetection` (`lib/apiClient.ts`) fires `dsa:slow-network` once if a request is still pending after `SLOW_NETWORK_MS = 4000`, aborts at `REQUEST_TIMEOUT_MS = 12000` (error name `TimeoutError`), and fires `dsa:network-ok` on any `res.ok` response.
+2. **Tell the learner:** `NetworkStatusBanner` listens to `online`, `offline`, `dsa:slow-network`, `dsa:network-ok`, and `dsa:queue-flushed` and shows one calm message at a time (offline, then slow, then back online).
+3. **Never lose a score:** `publishChallengeScore` does not throw on network error, timeout, or `503`. It returns `{ status: 'created', queuedOffline: true }` and the hook stores the payload in the offline queue (`offlineChallengeScores`, `offlineScores`, `offlineTrees`, `offlineLogs`).
+4. **Retry:** `flushOfflineQueue()` runs on app start and on the window `online` event with delays of 2s, 4s, 8s, then 30s, at most 5 attempts per session. An item is removed only after a `200` or `201`. It then dispatches `dsa:queue-flushed`.
+5. **No duplicates:** Section 7.1 upserts make every resend safe.
+6. **Recover from crashes:** `app/error.tsx` (page errors), `app/global-error.tsx` (root layout errors), `app/not-found.tsx` (404), and `app/loading.tsx` (boot screen). Error screens never show `error.message` or a stack trace.
 
 ---
 
@@ -198,7 +224,7 @@ Example: a learner clears a Guided Challenge Arena task on any Case Study (Stack
 | **UI & Styling** | Tailwind CSS v4 + Lucide React | Tactile Neobrutalism Light & Dark themes and vector SVG icons (zero emojis). |
 | **Data Visualization** | Recharts (`recharts`) | Interactive `LineChart` on `SCR-06` (`/dashboard`) tracking completion rates over time for all 5 case study labs. |
 | **Animation** | Motion (`motion/react`) | `layoutId` spring transitions for cars, queue slots, tree highlights, Call Stack frames, and Hanoi disks. |
-| **Schema Validation** | Zod | Runtime JSON validation blocking invalid disk counts, malformed payloads, and forged challenge metadata. |
+| **Schema Validation** | Zod | Runtime JSON validation blocking invalid disk counts, malformed payloads, invalid nicknames, bad `clientId` values, and forged challenge metadata. Use only APIs that exist in the installed Zod major version. |
 | **ORM & Database** | Prisma ORM + PostgreSQL | Type-safe relational models (`SimulationLog`, `SavedTree`, `HanoiScore`, `ChallengeScore`). |
 | **Testing** | Vitest | Fast automated unit and API handler tests for parking, balanced and expression trees, BST, Hanoi, challenges, and validation. |
 
@@ -220,7 +246,10 @@ Example: a learner clears a Guided Challenge Arena task on any Case Study (Stack
 │   ├── globals.css                           # Light & Dark Tactile Neobrutalism CSS tokens
 │   ├── layout.tsx                            # Collapsible Sidebar Shell + Metadata
 │   ├── not-found.tsx                         # Custom 404 route fallback
-│   ├── page.tsx                              # SCR-00: Home Hub & Case Study Explorer
+│   ├── loading.tsx                           # Boot screen (INITIALIZING DSA ENGINE...)
+│   ├── error.tsx                             # Page error screen with Retry Connection
+│   ├── global-error.tsx                      # Root layout error screen (own html and body)
+│   ├── page.tsx                              # SCR-00: Full-screen Hero + Home Hub & Case Study Explorer
 │   ├── dashboard/page.tsx                    # SCR-06: Progress Dashboard (Recharts Chart + Search)
 │   ├── challenges/page.tsx                   # SCR-07: Guided Challenge Arena (15 Challenges)
 │   ├── leaderboard/page.tsx                  # SCR-08: Global Leaderboard (15 Challenges + Hanoi + Trees)
@@ -238,15 +267,22 @@ Example: a learner clears a Guided Challenge Arena task on any Case Study (Stack
 ├── components/
 │   ├── dashboard/
 │   │   └── LabProgressChart.tsx              # Recharts LineChart for 5 case studies over time
+│   ├── home/
+│   │   ├── HeroSection.tsx                   # Full-screen Hero (headline, stats, two CTAs)
+│   │   └── MiniHanoiPreview.tsx              # Live 3-disk demo using the real engine and HanoiBoardView
 │   ├── leaderboard/
-│   │   └── ChallengeLeaderboard.tsx          # Unified leaderboard table & filters for all 15 challenges
-│   ├── layout/                               # Sidebar, CaseStudyHeader, ConceptGuideTabs, ShortcutFooterBar
-│   ├── ui/                                   # Button, Card, Badge, ExecutionScrubber, MemoryInspectorCard, AlgorithmTracerCard, ChallengeCard, LogTable
+│   │   ├── ChallengeLeaderboard.tsx          # Unified leaderboard table & filters for all 15 challenges ("You" badge)
+│   │   ├── HallOfFame.tsx                    # Hanoi Hall of Fame
+│   │   └── TreeGallery.tsx                   # Community saved trees
+│   ├── layout/                               # Sidebar (profile pill), CaseStudyHeader, ConceptGuideTabs, ShortcutFooterBar, WelcomeNicknameModal
+│   ├── ui/                                   # Button, Card, Badge, AvatarBadge, NetworkStatusBanner, SkeletonCard, ExecutionScrubber, MemoryInspectorCard, AlgorithmTracerCard, ChallengeCard, LogTable
 │   ├── visualizers/                          # StackGarageView, QueueLaneView, TreeCanvasView, HanoiBoardView, HanoiVictoryModal
 │   └── workbench/                            # CaseStudyWorkbench, ChallengeStatusBanner
 ├── core/                                     # Business Layer: 100% Pure TypeScript
-│   ├── types/dsa.types.ts                    # Shared SDD interfaces
+│   ├── types/dsa.types.ts                    # Shared SDD interfaces (incl. LearnerProfile, ScoreSubmissionResult)
 │   └── dsa/
+│       ├── playerProfile.ts                  # Nickname rules, guest name, avatar seed, clientId fallback (pure)
+│       ├── personalBest.ts                   # isBetterRun(next, best) (pure)
 │       ├── parkingStack.ts
 │       ├── parkingQueue.ts
 │       ├── binaryTree.ts                     # Balanced Inorder + Algebraic Expression AST Builder
@@ -257,13 +293,19 @@ Example: a learner clears a Guided Challenge Arena task on any Case Study (Stack
 ├── hooks/
 │   ├── useVisualizerPlayer.ts
 │   ├── useKeyboardShortcuts.ts
-│   └── useLearnerProgress.ts                 # XP, streak, completions timeline, playerName, offline caches
+│   ├── learnerStore.ts                       # useSyncExternalStore profile store (localStorage + sessionStorage flag)
+│   └── useLearnerProgress.ts                 # XP, streak, completions timeline, profile access, offline queue + flush
 ├── lib/
-│   └── submitChallengeScore.ts               # Maps challengeId -> caseStudy and persists /api/challenge-scores
+│   ├── submitChallengeScore.ts               # Maps challengeId -> caseStudy, publishes score, queues offline
+│   └── apiClient.ts                          # fetchWithSlowDetection: slow and timeout events
 ├── server/
 │   ├── db.ts                                 # Serverless-safe Prisma singleton
+│   ├── upsertPersonalBest.ts                 # Personal-best upserts + propagateRename
 │   └── validators.ts                         # Zod request & query schemas
 └── tests/
+    ├── profile.test.ts                       # Nickname, guest name, clientId, avatar, identity store
+    ├── personalBest.test.ts                  # isBetterRun table (Section 7.1)
+    ├── resilience.test.ts                    # Slow network, timeout, NetworkStatusBanner
     ├── parking.test.ts
     ├── trees.test.ts                         # Balanced trees, expression ASTs (explicit + implicit *), BST
     ├── hanoi.test.ts
@@ -328,6 +370,25 @@ export interface ChallengeSpec {
   targetSummary: string;
   xpReward: number;
 }
+
+/** The learner's anonymous identity, stored in the browser only. */
+export interface LearnerProfile {
+  clientId: string;
+  playerName: string;
+  avatarSeed: string;
+  hasOnboarded: boolean;
+}
+
+/** What the server did with a submitted score. */
+export type ScoreUpsertStatus = 'created' | 'improved' | 'kept_best';
+
+/** Result returned to the UI after publishing a score. */
+export interface ScoreSubmissionResult {
+  status: ScoreUpsertStatus;
+  queuedOffline: boolean;
+}
+
+// Also: ChallengeLeaderboardEntry (and ChallengeScoreRecord) gain an optional `isYou?: boolean`.
 ```
 
 ### 5.2 Case Study #3: Balanced Binary Tree & Expression AST Builder (`core/dsa/binaryTree.ts`)
@@ -348,9 +409,36 @@ export interface ChallengeSpec {
 ### 5.4 Global Leaderboard (`SCR-08`, `/leaderboard`)
 
 Combines three persisted views under one hub:
-1. **Guided Challenge Arena Leaderboard (`components/leaderboard/ChallengeLeaderboard.tsx`):** Shows leaderboard entries across **all 15 challenges** (Stack, Queue, Binary Tree, BST, Hanoi), Top 3 XP Leaders podium cards, Case Study filter tabs, Difficulty filter pills, 15 individual challenge filter pills, live search box, and ranked score table (Player, Challenge, Case Study, Difficulty, Moves/Steps, Time, XP).
+1. **Guided Challenge Arena Leaderboard (`components/leaderboard/ChallengeLeaderboard.tsx`):** Shows leaderboard entries across **all 15 challenges** (Stack, Queue, Binary Tree, BST, Hanoi), Top 3 XP Leaders podium cards, Case Study filter tabs, Difficulty filter pills, 15 individual challenge filter pills, live search box, and ranked score table (Player, Challenge, Case Study, Difficulty, Moves/Steps, Time, XP). Each player has ONE row per challenge (their personal best). The learner's own rows show a small `You` badge, driven by `isYou` from the API. While data loads, the UI shows skeleton shapes (`podium` plus `row`).
 2. **Towers of Hanoi Hall of Fame:** Optimal move & speed rankings filtered by `3` to `7` disks (`/api/scores`).
 3. **Community Saved Tree Gallery:** Shared Binary Tree & BST configurations with one-click reload into `/case-studies/binary-tree` or `/case-studies/bst` (`/api/trees`).
+
+### 5.5 Player Profile & Personal-Best Helpers (`core/dsa/playerProfile.ts`, `core/dsa/personalBest.ts`)
+
+Both files are 100% pure TypeScript with no React, Next.js, or Prisma imports.
+
+| Export | File | Behavior |
+| :--- | :--- | :--- |
+| `PLAYER_NAME_MIN`, `PLAYER_NAME_MAX` | `playerProfile.ts` | `2` and `20`. |
+| `normalizePlayerName(raw)` | `playerProfile.ts` | Collapses repeated whitespace and trims. |
+| `validatePlayerName(raw)` | `playerProfile.ts` | Returns `{ ok: true, name }` or `{ ok: false, error }`. Accepts `Yanah T`, `Jo-Ann_2.0`, `AlgoExplorer #47`. Rejects `A`, a 21-character name, `<b>hi</b>`, emoji, and `-bad`. |
+| `makeGuestName(rand?)` | `playerProfile.ts` | `AlgoExplorer #10` (rand `0`) to `AlgoExplorer #99` (rand `0.999999`). |
+| `makeAvatarSeed(rand?)` | `playerProfile.ts` | 8 lowercase hex characters. |
+| `makeClientId(rand?)` | `playerProfile.ts` | UUID v4 shaped string for browsers without `crypto.randomUUID`. |
+| `avatarFromSeed(seed, name)` | `playerProfile.ts` | Deterministic `{ shape, tone, initials }`. Shapes: `circle`, `square`, `diamond`. Guest names always show `AE`. |
+| `isBetterRun(next, best)` | `personalBest.ts` | Fewer moves wins. With equal moves (or when either side has no move count) the faster time wins. A tie is not better. |
+
+`Math.random` is a default argument only. Components never call it during render.
+
+### 5.6 Browser Identity Store (`hooks/learnerStore.ts`)
+
+* **Keys:** profile in `dsa_learner_profile`; legacy cache `dsa_portfolio_cache_v1` (read-only, used once to migrate an old `playerName`); tab flag in `sessionStorage` `dsa_onboarding_dismissed`.
+* **Snapshot:** `{ isProfileLoaded, profile, isOnboardingOpen, isDismissedThisTab }`.
+* **Stable references:** `getServerSnapshot()` returns one module-level constant. `getSnapshot()` returns the same object until the stored string or a UI flag changes, so React never loops.
+* **First visit:** an in-memory default profile is built once. It is written to storage by `ensureProfilePersisted()` inside a mount effect, never inside `getSnapshot`.
+* **Actions:** `setPlayerNameInStore(name)`, `skipOnboardingInStore()`, `openOnboarding()`, `closeOnboarding()`, `dismissOnboardingForTab()`.
+* **Safety:** every storage call is wrapped in `try/catch` (private mode, quota). Corrupt JSON falls back to a fresh default. The `storage` event keeps other tabs in sync.
+* **Hook surface (`useLearnerProgress`):** `profile`, `isProfileLoaded`, `isOnboardingOpen`, `setPlayerName`, `skipOnboarding`, `openOnboardingModal`, `closeOnboardingModal`, `ensurePlayerName`, `flushOfflineQueue`, plus all existing XP, streak, completion, and export features.
 
 ---
 
@@ -396,56 +484,108 @@ model SimulationLog {
 }
 
 model SavedTree {
-  id        String        @id @default(cuid())
-  treeType  CaseStudyType
-  rawInput  String        @db.VarChar(500)
-  inorder   String        @db.VarChar(500)
-  preorder  String        @db.VarChar(500)
-  postorder String        @db.VarChar(500)
-  createdAt DateTime      @default(now())
+  id         String        @id @default(cuid())
+  clientId   String        @db.VarChar(36)
+  playerName String        @db.VarChar(50)
+  title      String        @default("Untitled tree") @db.VarChar(60)
+  treeType   CaseStudyType
+  rawInput   String        @db.VarChar(500)
+  inorder    String        @db.VarChar(500)
+  preorder   String        @db.VarChar(500)
+  postorder  String        @db.VarChar(500)
+  createdAt  DateTime      @default(now())
 
   @@index([treeType, createdAt(sort: Desc)])
+  @@index([clientId])
 }
 
 model HanoiScore {
   id              String   @id @default(cuid())
+  clientId        String   @db.VarChar(36)
   playerName      String   @db.VarChar(50)
   diskCount       Int
   movesUsed       Int
   optimalMoves    Int
   durationSeconds Int
   createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
+  @@unique([clientId, diskCount])
   @@index([diskCount, movesUsed(sort: Asc)])
 }
 
 model ChallengeScore {
   id              String        @id @default(cuid())
+  clientId        String        @db.VarChar(36)
   playerName      String        @db.VarChar(50)
   challengeId     String        @db.VarChar(60)
   challengeTitle  String        @db.VarChar(120)
   caseStudy       CaseStudyType
   difficulty      String        @db.VarChar(20)
   xpEarned        Int
+  movesUsed       Int?
   durationSeconds Int
   createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
+  @@unique([clientId, challengeId])
   @@index([challengeId, xpEarned(sort: Desc), durationSeconds(sort: Asc)])
   @@index([caseStudy, createdAt(sort: Desc)])
+  @@index([clientId])
 }
 ```
+
+**Schema notes (v3.1):**
+
+* `HanoiScore` and `ChallengeScore` keep their existing field names (`movesUsed`, `durationSeconds`). They are not renamed, so tests and TC-08 stay valid. They gain `clientId`, `updatedAt`, and a unique key so each player has ONE personal-best row.
+* `playerName` stays `VarChar(50)`. The enums, `SimulationLog`, the generator, and the datasource are unchanged.
+* After editing the schema run `npx prisma generate`, then `npx prisma db push`. On a DEVELOPMENT database only, add `--force-reset` if existing duplicate rows block the new unique keys.
 
 ---
 
 ## 7. Persistence & API Interface Contracts
 
-All Persistence Layer endpoints validate payloads with Zod (`server/validators.ts`):
+All Persistence Layer endpoints validate payloads with Zod (`server/validators.ts`). Every route exports `runtime = 'nodejs'` and `dynamic = 'force-dynamic'`. Malformed JSON returns `400`. Invalid payloads return `400 { error: 'Invalid payload', details }`. When Prisma cannot connect the route returns `503 { error: 'Database unavailable', fallback: true }`.
+
+**Shared field rules:** `clientId` is a UUID. `playerName` is normalized and checked with `validatePlayerName` (error text is reused in the Zod issue). Every `POST` body carries both.
 
 * **`POST/GET /api/logs`:** Validates and returns the latest 50 `SimulationLog` audit records filtered by `caseStudy`.
-* **`POST/GET /api/trees`:** Validates `rawInput` (`<= 500` chars) and traversal outputs; stores and fetches `SavedTree` records for `SCR-03`, `SCR-04`, and `SCR-08`.
-* **`POST/GET /api/scores`:** Validates `diskCount` (`3..7`) and `movesUsed >= 2^diskCount - 1`; returns top 10 Hanoi Hall of Fame entries sorted by `movesUsed ASC, durationSeconds ASC`.
-* **`POST/GET /api/challenge-scores`:** Validates `playerName`, `challengeId`, `challengeTitle`, `caseStudy`, `difficulty`, `xpEarned`, and `durationSeconds >= 0`, cross-checking `challengeId`, `caseStudy`, and `xpEarned` against `CHALLENGE_CATALOG` before writing a `ChallengeScore` record. `GET` supports optional `?caseStudy=...`, `?challengeId=...`, and `?difficulty=...` filters and returns up to 50 entries sorted by `xpEarned DESC, durationSeconds ASC, createdAt DESC`.
-* **Offline Fallback (`localStorage`):** `useLearnerProgress.ts` persists `playerName`, `challengeCompletions` (with completion timestamps for the Recharts timeline), `offlineChallengeScores`, `offlineLogs`, `offlineTrees`, and `offlineScores` under `dsa_portfolio_cache_v1`.
+* **`POST/GET /api/trees`:** Validates `clientId`, `playerName`, `title` (trimmed, 1 to 60 characters, default `Untitled tree`), `rawInput` (`<= 500` chars) and traversal outputs; creates a `SavedTree` record and returns `201`. `GET` never returns `clientId` and sets `isYou` from the `x-client-id` header.
+* **`POST/GET /api/scores` (Hanoi):** Validates `diskCount` (`3..7`), `optimalMoves = 2^diskCount - 1`, `movesUsed >= 2^diskCount - 1`, and `durationSeconds` `0..86400`. Upserts by `clientId` + `diskCount` (Section 7.1). `GET` returns the top 10 sorted by `movesUsed ASC, durationSeconds ASC`, with optional `?diskCount=`.
+* **`POST/GET /api/challenge-scores`:** Validates `clientId`, `playerName`, `challengeId` (`<= 60`), `challengeTitle` (`<= 120`), `caseStudy`, `difficulty` (`<= 20`), `xpEarned` (integer `>= 0`), optional nullable `movesUsed` (integer `>= 0`), and `durationSeconds` (`0..86400`). The ROUTE then looks `challengeId` up in `CHALLENGE_CATALOG`, returns `400` for an unknown challenge or if `caseStudy`, title, or difficulty differ, and ALWAYS stores `xpEarned` from the catalog (a forged number is ignored). `GET` supports `?caseStudy=`, `?challengeId=`, `?difficulty=`, and `?limit=` (integer `1..200`, default `50`), sorted by `xpEarned DESC, durationSeconds ASC, createdAt DESC`.
+* **Offline Fallback (`localStorage`):** `useLearnerProgress.ts` persists `challengeCompletions` (with completion timestamps for the Recharts timeline), `offlineChallengeScores`, `offlineLogs`, `offlineTrees`, and `offlineScores` under `dsa_portfolio_cache_v1`. The learner's name and IDs live in `dsa_learner_profile` (Section 5.6). A queued item is deleted only after `200` or `201`.
+
+### 7.1 Personal-Best Upsert Rules (`server/upsertPersonalBest.ts`)
+
+Exports `upsertChallengeScore(input)`, `upsertHanoiScore(input)`, and `propagateRename(clientId, playerName)`. Both upserts return `{ status, score }`.
+
+**Algorithm (at most 2 attempts):**
+
+1. `findUnique` by `clientId_challengeId` (Hanoi: `clientId_diskCount`).
+2. No row: `create`. Status `created`, HTTP `201`.
+3. Row exists and `isBetterRun(input, existing)`: update `movesUsed`, `durationSeconds`, `playerName` (challenges also update `xpEarned`, `challengeTitle`, `difficulty`). Status `improved`, HTTP `200`.
+4. Otherwise: update ONLY `playerName`. Status `kept_best`, HTTP `200`.
+5. If `create` throws Prisma error `P2002` (two tabs submitting at once), run the loop one more time.
+6. After every success call `propagateRename`: `updateMany({ where: { clientId, NOT: { playerName } }, data: { playerName } })` on `HanoiScore`, `ChallengeScore`, and `SavedTree`.
+
+**Decision table (`isBetterRun`):**
+
+| Stored best | New run | Status | Why |
+| :--- | :--- | :--- | :--- |
+| none | any run | `created` (`201`) | First score for this player and challenge. |
+| 9 moves, 40s | 7 moves, 60s | `improved` | Fewer moves wins even when slower. |
+| 9 moves, 40s | 9 moves, 30s | `improved` | Equal moves, faster time. |
+| 9 moves, 40s | 9 moves, 40s | `kept_best` | A tie is not better. |
+| 9 moves, 40s | 9 moves, 50s | `kept_best` | Equal moves, slower time. |
+| 7 moves, 60s | 11 moves, 10s | `kept_best` | More moves loses even when faster. |
+| no moves, 30s | 5 moves, 20s | `improved` | Without a move count on either side, time decides. |
+| no moves, 30s | no moves, 40s | `kept_best` | Slower time. |
+
+### 7.2 Response Privacy Contract
+
+* `POST` responses return `{ status, score }` where `score` never includes `clientId`.
+* `GET` responses never contain the key `clientId`. The route reads the optional `x-client-id` request header, sets `isYou: row.clientId === header` BEFORE the field is removed (Prisma `select` or a map), and returns the row without `clientId`.
+* The browser sends `x-client-id` only on `GET` calls and only in a header, never in a URL or query string.
 
 ---
 
@@ -463,3 +603,7 @@ All Persistence Layer endpoints validate payloads with Zod (`server/validators.t
 | **TC-08** | API Zod Validation | `POST /api/scores` (`diskCount: 99`) & `POST /api/challenge-scores` (unknown challenge) | Both rejected (`HTTP 400`); valid challenge score writes cleanly (`HTTP 201`). | **PASS** |
 | **TC-09** | 15-Challenge Arena & Leaderboard | Clear any challenge across Stack, Queue, Tree, BST, or Hanoi | `ChallengeGrader` awards XP, records completion timestamp for Recharts, and publishes to `/leaderboard`. | **PASS** |
 | **TC-10** | Timeline Scrubber & Shortcuts | Scrub to Step 12; press `Space`, `Left`, `Right`, `R` | Stage jumps immediately and responds to keyboard controls without scrolling. | **PASS** |
+| **TC-11** | Passwordless Player Profile | Clear site data, open `/case-studies/stack-parking`, type `A`, then `Yanah T`, reload, then rename to `Yanah Tarroza` | Modal appears once; `A` shows an error; `Yanah T` is saved; no modal after reload; rename keeps the same `clientId`. | Pending |
+| **TC-12** | Personal-Best Upsert | Send the same `clientId` and challenge three times (9 moves, then 7, then 11) | `201 created`, `200 improved`, `200 kept_best`; exactly one row in Prisma Studio; `GET` never shows `clientId`. | Pending |
+| **TC-13** | Offline & Slow Network | DevTools Offline, clear a challenge, go Online; repeat with Slow 3G | Offline banner, labs still play, toast says saved on this device; after reconnect exactly one leaderboard row; slow banner after about 4 seconds. | Pending |
+| **TC-14** | Hero, Loading & Error Screens | Open `/` at 3 widths; open `/nope`; throttle network; throw a test error | Hero fills the screen and the demo plays; `Launch Learning Lab` opens the modal for a new visitor and only scrolls for a returning one; 404, boot, and error screens appear; `Retry Connection` calls `reset()`. | Pending |

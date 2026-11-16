@@ -14,7 +14,7 @@
 * Implementation tasks: [System Implementation Plan](architecture/plans/system-plan.md)
 * UI & Design System: [UI Architecture Plan](architecture/specs/ui-architecture-plan.md)
 
-> **Team Charter Note:** Team (**Vittorio**, **John Patrick**, **Tricia Mae**, and **Yanah**), this document is our finalized execution handbook for building, testing, and deploying the **DSA Interactive Learning Platform** during our **November 16 to 20, 2026** sprint. It incorporates our workstation prerequisite setup (starting from just Git and VS Code), our **9-Screen Learning Platform (`SCR-00` to `SCR-08`)**, **3-Mode Case Study Workbench** (`Algorithm Visualizer`, `Interactive Challenge`, `Theory & Proof`), **Recharts Dashboard Progress Chart & Search**, **Expression & Balanced Binary Trees**, **Global Leaderboard covering all 15 Guided Challenge Arena tasks + Hanoi Hall of Fame + Community Saved Tree Gallery**, **Live Call Stack / Memory Inspector**, **Synchronized Algorithm Line Tracer**, and end-to-end **Vercel Cloud Hosting & Deployment** workflow.
+> **Team Charter Note:** Team (**Vittorio**, **John Patrick**, **Tricia Mae**, and **Yanah**), this document is our finalized execution handbook for building, testing, and deploying the **DSA Interactive Learning Platform** during our **November 16 to 20, 2026** sprint. It incorporates our workstation prerequisite setup (starting from just Git and VS Code), our **9-Screen Learning Platform (`SCR-00` to `SCR-08`)**, **3-Mode Case Study Workbench** (`Algorithm Visualizer`, `Interactive Challenge`, `Theory & Proof`), **Recharts Dashboard Progress Chart & Search**, **Expression & Balanced Binary Trees**, **Global Leaderboard covering all 15 Guided Challenge Arena tasks + Hanoi Hall of Fame + Community Saved Tree Gallery**, **Live Call Stack / Memory Inspector**, **Synchronized Algorithm Line Tracer**, **Passwordless Player Profiles** (nickname, avatar, personal-best scores, no login), a **full-screen Hero with a live Mini Hanoi demo**, **offline and slow-network resilience** (status banner, skeleton screens, retry queue, error and 404 screens), and end-to-end **Vercel Cloud Hosting & Deployment** workflow. This is **version 3.1** of the docs.
 
 ## 0. Beginner's Companion: Read This First (10 minutes)
 
@@ -62,6 +62,11 @@ your branch  --push--> Pull Request  --auto build----> Preview URL (test it live
 | **Prop** | An input you give a component. | The settings you pass to a LEGO brick |
 | **Snapshot** | A saved picture of the algorithm's state at one step. | One frame of a flipbook |
 | **Prisma / Zod** | Prisma talks to the database; Zod checks data is valid first. | Prisma is the librarian, Zod is the security guard |
+| **`clientId`** | A random private ID made in your browser. It tells the server which scores are yours without a login. | A private card number you never show anyone |
+| **Personal best** | The one best score a player keeps for a challenge. A worse run never replaces it. | A high score on an arcade machine |
+| **Upsert** | "Update if it exists, otherwise insert." Sending the same score twice never makes a duplicate. | Writing your name on a list only once |
+| **Hydration warning** | The server and the browser drew different HTML on first load. | Two people reading the same recipe but cooking different dishes |
+| **Offline queue** | Scores saved in the browser while offline, then sent when the connection returns. | A mailbox that sends letters when the road reopens |
 
 ### 0.3 Terminal survival kit
 
@@ -185,6 +190,10 @@ A conflict is not an error you caused; it just means two branches touched the sa
 | Port 3000 already in use | Old dev server still running | `Ctrl + C` in old terminal, or run `npm run dev -- -p 3001` |
 | CI fails but works on my laptop | Not all 4 checks run locally, or file-name casing differs on Linux | Run `npm run lint`, `npx tsc --noEmit`, `npx vitest run`, `npm run build` and fix the first red error |
 | Vercel Preview shows a blank page | Runtime error | Open browser DevTools (`F12`) -> **Console**, read the first red error |
+| `Text content does not match server-rendered HTML` (hydration warning) | A component read `localStorage`, `Math.random`, or `Date.now` during render | Read browser data through `useSyncExternalStore` or `useEffect`, and return `null` or a skeleton until `isProfileLoaded` |
+| `crypto.randomUUID is not a function` | Testing over plain `http://` (for example a LAN address) | Use `makeClientId()` from `core/dsa/playerProfile.ts` as the fallback |
+| `prisma db push` fails on unique key | Old rows are duplicates for the same `clientId` and challenge | On a DEVELOPMENT database only: `npx prisma db push --force-reset`. Never on production |
+| Maximum update depth exceeded in a store hook | `getSnapshot` returned a new object each call | Return the same cached object until the stored data really changes |
 
 ### 0.10 What a good PR looks like
 
@@ -265,7 +274,7 @@ Work is divided vertically by feature and horizontally by design/engineering spe
 
 ### Member 1: Yanah Tarroza (Lead Developer)
 
-* **Role:** System architecture, SDD TypeScript contracts, Persistence & Database layers, Case Study #5 engine & wiring, Global Leaderboard (`/api/scores`, `/api/challenge-scores`) & Challenge Arena data wiring, PR reviews, CI/CD, and Vercel deployment
+* **Role:** System architecture, SDD TypeScript contracts, Persistence & Database layers, Case Study #5 engine & wiring, Global Leaderboard (`/api/scores`, `/api/challenge-scores`) & Challenge Arena data wiring, personal-best upserts and player identity API (Feature A data side), network-aware API client, PR reviews, CI/CD, and Vercel deployment
 * **Files owned:**
   ```text
   .github/workflows/ci.yml
@@ -279,9 +288,12 @@ Work is divided vertically by feature and horizontally by design/engineering spe
   core/types/dsa.types.ts
   core/dsa/towersOfHanoi.ts
   core/dsa/challengeGrader.ts
+  core/dsa/personalBest.ts
   server/db.ts
   server/validators.ts
+  server/upsertPersonalBest.ts
   lib/submitChallengeScore.ts
+  lib/apiClient.ts
   app/api/logs/route.ts
   app/api/trees/route.ts
   app/api/scores/route.ts
@@ -295,11 +307,14 @@ Work is divided vertically by feature and horizontally by design/engineering spe
   * `POST /api/logs` & `GET /api/logs`: Persists Parking Stack & Queue entrance/exit audit history
   * `POST /api/trees` & `GET /api/trees`: Persists saved Binary & BST tree configurations for the Community Gallery
   * `POST /api/scores` & `GET /api/scores`: Persists Towers of Hanoi leaderboard records
-  * `POST /api/challenge-scores` & `GET /api/challenge-scores`: Persists scores across all 15 Guided Challenge Arena challenges
+  * `POST /api/challenge-scores` & `GET /api/challenge-scores`: Persists scores across all 15 Guided Challenge Arena challenges (one personal-best row per `clientId` and challenge; XP always taken from `CHALLENGE_CATALOG`)
+  * `upsertChallengeScore`, `upsertHanoiScore`, `propagateRename`: Personal-best rules and rename propagation (`server/upsertPersonalBest.ts`)
+  * `fetchWithSlowDetection`: Slow-network and timeout events for the status banner (`lib/apiClient.ts`)
+  * `isBetterRun(next, best)`: Pure personal-best comparison (`core/dsa/personalBest.ts`)
 
 ### Member 2: Vittorio Polo (Developer)
 
-* **Role:** Linear & hierarchical Business Layer engines (Case Studies #1 to #4) with expression tree AST parsing, code-line tracing & memory frames, playback/shortcut/progress hooks (`useVisualizerPlayer`, `useKeyboardShortcuts`, `useLearnerProgress`), and automated Vitest test suite
+* **Role:** Linear & hierarchical Business Layer engines (Case Studies #1 to #4) with expression tree AST parsing, code-line tracing & memory frames, playback/shortcut/progress hooks (`useVisualizerPlayer`, `useKeyboardShortcuts`, `useLearnerProgress`), the browser identity store (`learnerStore`) and offline queue, player profile helpers, and automated Vitest test suite
 * **Files owned:**
   ```text
   core/dsa/parkingStack.ts
@@ -307,8 +322,10 @@ Work is divided vertically by feature and horizontally by design/engineering spe
   core/dsa/binaryTree.ts
   core/dsa/binarySearchTree.ts
   core/dsa/presetsAndTheory.ts
+  core/dsa/playerProfile.ts
   hooks/useVisualizerPlayer.ts
   hooks/useKeyboardShortcuts.ts
+  hooks/learnerStore.ts
   hooks/useLearnerProgress.ts
   app/case-studies/stack-parking/page.tsx
   app/case-studies/queue-parking/page.tsx
@@ -319,22 +336,34 @@ Work is divided vertically by feature and horizontally by design/engineering spe
   tests/hanoi.test.ts
   tests/challenges.test.ts
   tests/api.test.ts
+  tests/profile.test.ts
+  tests/personalBest.test.ts
+  tests/resilience.test.ts
   ```
 * **Key classes/functions:**
   * `ParkingStackManager`: 10-slot LIFO garage, ascending car IDs (`#1` to `#10`), `arrive()`, `depart(targetCarId)`
   * `ParkingQueueManager`: 10-slot FIFO one-way lane, `enqueue()`, `dequeueFront()`, `departSpecific(targetCarId)`
   * `BinaryTreeBuilder`: Balanced Inorder construction AND algebraic expression AST parser supporting explicit operators (`+ - * / ^ ( )`) and implicit multiplication (`A+BC/DEF-GH`)
   * `BinarySearchTreeBuilder`: Numeric BST insertion with duplicate rejection and traversal traces
+  * `validatePlayerName`, `makeGuestName`, `makeAvatarSeed`, `makeClientId`, `avatarFromSeed`: Pure nickname and avatar helpers
+  * `learnerStore`: `useSyncExternalStore` profile store with stable snapshots; `useLearnerProgress` adds `profile`, `ensurePlayerName()`, and `flushOfflineQueue()`
 
 ### Member 3: John Patrick Buslon (UI/UX Designer)
 
-* **Role:** Tactile Neobrutalism design tokens (Light & Dark modes), Collapsible Learning Platform Shell, 3-Mode Case Study Header, Timeline Scrubber, Overview Hub (`SCR-00`), Challenge Arena (`SCR-07`), and Visualizers for CS #1, #2, and #5
+* **Role:** Tactile Neobrutalism design tokens (Light & Dark modes), Collapsible Learning Platform Shell, 3-Mode Case Study Header, Timeline Scrubber, Overview Hub (`SCR-00`) with the full-screen Hero, Challenge Arena (`SCR-07`), Welcome Nickname Modal and Sidebar profile pill, loading/error/404 screens, and Visualizers for CS #1, #2, and #5
 * **Files owned:**
   ```text
   app/globals.css
   app/layout.tsx
   app/page.tsx
   app/challenges/page.tsx
+  app/loading.tsx
+  app/error.tsx
+  app/not-found.tsx
+  app/global-error.tsx
+  components/home/HeroSection.tsx
+  components/home/MiniHanoiPreview.tsx
+  components/layout/WelcomeNicknameModal.tsx
   components/layout/Sidebar.tsx
   components/layout/CaseStudyHeader.tsx
   components/layout/MotionRoot.tsx
@@ -354,7 +383,7 @@ Work is divided vertically by feature and horizontally by design/engineering spe
 
 ### Member 4: Tricia Mae Florendo (UI/UX Designer)
 
-* **Role:** Reusable Neobrutalist UI primitives, Recharts Dashboard Chart & Search (`SCR-06`), Live Memory/Call Stack Inspector, Synchronized Algorithm Line Tracer, Keyboard Shortcut Footer & Proof Modal, SVG Tree Visualizer (`CS #3` & `CS #4`), Global Challenge Leaderboard UI (`SCR-08`), and design tokens in `app/globals.css`
+* **Role:** Reusable Neobrutalist UI primitives, Recharts Dashboard Chart & Search (`SCR-06`), Live Memory/Call Stack Inspector, Synchronized Algorithm Line Tracer, Keyboard Shortcut Footer & Proof Modal, SVG Tree Visualizer (`CS #3` & `CS #4`), Global Challenge Leaderboard UI (`SCR-08`), Avatar Badge, Network Status Banner and Skeleton screens, and design tokens in `app/globals.css`
 * **Files owned:**
   ```text
   app/dashboard/page.tsx
@@ -368,6 +397,9 @@ Work is divided vertically by feature and horizontally by design/engineering spe
   components/ui/LogTable.tsx
   components/ui/Modal.tsx
   components/ui/Toast.tsx
+  components/ui/AvatarBadge.tsx
+  components/ui/NetworkStatusBanner.tsx
+  components/ui/SkeletonCard.tsx
   components/ui/MemoryInspectorCard.tsx
   components/ui/AlgorithmTracerCard.tsx
   components/layout/ConceptGuideTabs.tsx
@@ -375,6 +407,19 @@ Work is divided vertically by feature and horizontally by design/engineering spe
   components/visualizers/TreeCanvasView.tsx
   components/visualizers/HanoiVictoryModal.tsx
   ```
+
+### 3.1 Version 3.1 Ownership Notes (Cross-Owner Edits)
+
+The rule "only edit your own files" still holds. These version 3.1 tasks need small edits in files owned by someone else. Keep the change as small as possible and mark the commit `[Owner, touched by <Name>]`:
+
+| File | Owner | Touched by | Why |
+| :--- | :--- | :--- | :--- |
+| `core/dsa/playerProfile.ts` | Vittorio | Yanah creates it in Task 18 | The server validators import it, so it ships with the data contracts. |
+| `app/layout.tsx` | John Patrick | Tricia Mae (Task 25) | Mounts `NetworkStatusBanner` as the first child of the main shell. |
+| `app/dashboard/page.tsx`, leaderboard components | Tricia Mae | none | Skeletons and the `You` badge are her files. |
+| `app/case-studies/*/page.tsx` | Vittorio (Hanoi: Yanah) | John Patrick (Task 21) | Prop changes only: `playerName={profile.playerName \|\| 'Guest'}` and `onEditName={openOnboardingModal}`. |
+| `core/types/dsa.types.ts` | Yanah | none | Adds `LearnerProfile`, `ScoreUpsertStatus`, `ScoreSubmissionResult`, and optional `isYou`. |
+| `app/globals.css` | John Patrick | none | New keyframes and any missing token class. List new tokens in the PR description. |
 
 ## 4. Sprint Schedule in Detail (November 16 to 20, 2026)
 
@@ -430,6 +475,31 @@ Our team executes an **Iterative, Feature-Driven Development (FDD)** sprint from
 | **Vittorio Polo** | Run full `npm run lint`, `npx tsc --noEmit`, `npx vitest run`, and `npm run build`. | Verify CS #1 to #4 expression trees, Challenge Arena, and Dashboard Search live. | 100% green Vitest & TypeScript check |
 | **John Patrick Buslon** | Conduct final desktop (`1440px`), tablet (`768px`), and mobile (`375px`) visual polish. | Verify Vercel production URL layout across all 9 screens (`SCR-00` to `SCR-08`). | Responsive & visual QA sign-off |
 | **Tricia Mae Florendo** | Audit WCAG AA contrast and tokens across Light & Dark modes. | Verify Recharts chart tooltips, Search results, Global Leaderboard filters, and Proof Modals. | `docs: finalize UI QA and token consistency` |
+
+### 4.1 Version 3.1 Feature Schedule (Profiles, Hero & Resilience)
+
+These tasks (System Plan Tasks 18 to 26) are scheduled inside the same five days. Designers still stay half a day ahead, and Yanah's data contracts land first so Vittorio's store and the UI can build on them.
+
+| Day | Yanah Tarroza | Vittorio Polo | John Patrick Buslon | Tricia Mae Florendo |
+| :--- | :--- | :--- | :--- | :--- |
+| **Day 2 (Nov 17)** | Task 18: types, pure helper `personalBest.ts`, Prisma models, validators, `upsertPersonalBest.ts`, and the three routes. Run `prisma generate` and `db push`. | Task 20: `core/dsa/playerProfile.ts` review and `learnerStore.ts` (needs Task 18 types). | Start `WelcomeNicknameModal` shell with mock data. | Build `AvatarBadge.tsx`. |
+| **Day 3 (Nov 18)** | Task 19: `apiClient.ts` and `submitChallengeScore.ts`. | Task 20: extend `useLearnerProgress` with the profile surface and `flushOfflineQueue()`. | Task 21: modal, Sidebar pill, `ChallengeStatusBanner` update, `app/layout.tsx` mount. | Task 22: Victory Modal update. Start `SkeletonCard.tsx`. |
+| **Day 4 (Nov 19)** | Review PRs; verify TC-12. | Task 26: `profile`, `personalBest`, `api`, and `resilience` tests. | Task 23: Hero and Mini Hanoi preview. Task 24: loading, error, 404, and `global-error.tsx` (stretch, last). | Task 25: `NetworkStatusBanner`, skeleton integration, `You` badge. |
+| **Day 5 (Nov 20)** | Run the Final Acceptance Script (System Plan Section 9). | Run all 5 checks; confirm no hydration warnings. | QA Hero, modal, and error screens at 3 widths, both themes, reduced motion. | QA WCAG AA, focus rings, 44px targets on new controls. |
+
+**Branches and commits (one per owner):**
+
+| Branch | Owner | Commit message |
+| :--- | :--- | :--- |
+| `core/identity-personal-best-api` | Yanah | `feat: add clientId personal-best upserts, nickname validation, and offline-aware API client` |
+| `core/profile-store-hook` | Vittorio | `feat: add useSyncExternalStore profile store and offline queue flush` |
+| `ui/nickname-modal-sidebar-pill` | John Patrick | `ui: add welcome nickname modal and sidebar profile pill` |
+| `ui/avatar-badge` | Tricia Mae | `ui: add AvatarBadge and update Hanoi victory modal` |
+| `ui/hero-landing` | John Patrick | `ui: add full-screen Hero with live Mini Hanoi preview` |
+| `ui/loading-error-screens` | John Patrick | `ui: add boot, error, 404, and global error screens` |
+| `ui/network-banner-skeletons` | Tricia Mae | `ui: add network status banner and skeleton screens` |
+
+**If you use the Google AI Studio prompt pack (v3):** it is sent in 4 messages (data side, browser identity, Hero, resilience) with the 4 docs attached as the source of truth. If the model replies `NEED FILE: <path>`, paste that file's current contents. After each reply copy the files into your repo, run the checks, and paste the exact error text plus the file path back if something fails. The pack's task references map to this plan as: Message 1 = Tasks 18 and 19, Message 2 = Tasks 20 to 22, Message 3 = Task 23, Message 4 = Tasks 24 and 25.
 
 ## 5. Step-by-Step: Open a Pull Request into `develop` (Beginner-Friendly Guide)
 
@@ -498,6 +568,8 @@ npm run dev
 
 Open `http://localhost:3000` in your browser.
 
+After any change to `prisma/schema.prisma` (version 3.1 adds `clientId`, `updatedAt`, and unique keys), run `npx prisma generate` and then `npx prisma db push` again.
+
 ## 11. Code Review Checklist & Definition of Done
 
 * **Layer Separation:**
@@ -510,6 +582,10 @@ Open `http://localhost:3000` in your browser.
   * [ ] **CS #4 (BST):** Ignores duplicates safely and prints sorted Inorder output.
   * [ ] **CS #5 (Towers of Hanoi):** Blocks illegal drops, animates live Call Stack frames, and solves in `2^N - 1` moves.
   * [ ] **Learning Hubs (`SCR-06` to `SCR-08`):** Dashboard renders the Recharts completion-over-time chart for all 5 labs + Search bar; Challenge Arena lists all 15 tasks; Global Leaderboard composes all 15 Guided Challenge Arena challenges + Hanoi Hall of Fame + Saved Tree Gallery.
+  * [ ] **Passwordless Player Profiles (v3.1):** Nickname is 2 to 20 characters and validated in the browser and by Zod. The modal appears once on `/case-studies/*` and `/challenges`, `Esc` dismisses it for the tab, and a guest name is assigned silently at the first score. Rename keeps the same `clientId`.
+  * [ ] **Personal Bests & Privacy (v3.1):** One row per `clientId` and challenge (or disk count). `POST` returns `201 created`, `200 improved`, or `200 kept_best`. XP comes from `CHALLENGE_CATALOG`. No `GET` or `POST` response contains `clientId`. `x-client-id` is sent only as a header on `GET`.
+  * [ ] **Hero, Loading & Offline (v3.1):** Hero fills the viewport and the demo uses the real engine and `HanoiBoardView`. Offline and slow-network banners show the exact texts. Skeletons match real heights. `error.tsx` never shows `error.message`.
+  * [ ] **Hydration & Theme Safety (v3.1):** No browser storage, `Math.random`, or `Date.now` during render. Token classes only (no `dark:` color classes, raw hex, or arbitrary shadows). No hydration warnings in the console.
   * [ ] **Simple Learner Copy & Mathematical Accuracy:** Screen descriptions are simple to understand with zero em dashes, and every Theory & Proof explanation is mathematically accurate and easy to follow.
 
 ## 12. Documentation Format and Layout
@@ -518,11 +594,13 @@ Open `http://localhost:3000` in your browser.
 * `project-management.md`: Team sprint schedule, ownership rules, PR guide, and demo flow.
 * `architecture/specs/ui-architecture-plan.md`: Complete 9-screen inventory (`SCR-00` to `SCR-08`), Recharts Dashboard + Search, Global Challenge Leaderboard, and component prop contracts.
 * `architecture/specs/system-design.md`: Layered architecture, SDD data contracts, expression AST specification, and Prisma/Zod API contracts.
-* `architecture/plans/system-plan.md`: Ordered 5-phase implementation tasks and verification checklist.
+* `architecture/plans/system-plan.md`: Ordered 5-phase implementation tasks (Tasks 1 to 26), verification checklist, and the Final Acceptance Script.
+* All four docs are at **version 3.1**. They are the source of truth for the AI Studio prompt pack, so the model reports "Doc deltas" and never rewrites them.
 
 ## 13. Live Demo Flow
 
-1. **Overview Hub (`SCR-00`):** Introduce the 5 interactive case studies, simple learner descriptions, and quick-access cards to Dashboard (`SCR-06`), Challenge Arena (`SCR-07`), and Global Leaderboard (`SCR-08`).
+1. **Overview Hub (`SCR-00`):** Open on the full-screen Hero and let the live Mini Hanoi demo play, press `Launch Learning Lab` as a new visitor to show the nickname modal (type `A` for the error, then `Yanah T`), then introduce the 5 interactive case studies, simple learner descriptions, and quick-access cards to Dashboard (`SCR-06`), Challenge Arena (`SCR-07`), and Global Leaderboard (`SCR-08`).
 2. **Case Studies #1 and #2 (`SCR-01`, `SCR-02`):** Admit cars, extract inner/front vehicles, inspect temporary street displacement vs. zero-displacement FIFO queue, and scrub playback at `0.5x` to `3x`.
 3. **Case Studies #3 and #4 (`SCR-03`, `SCR-04`):** Build balanced tree `D, B, E, A, F, C, G` AND algebraic expression trees `A+B^C/D*E^F-G*H` and `A+BC/DEF-GH`, inspect Preorder/Inorder/Postorder steps, then save a tree to `/api/trees`.
-4. **Case Study #5 (`SCR-05`), Dashboard (`SCR-06`), & Global Leaderboard (`SCR-08`):** Solve a challenge in any of the 5 labs, verify the Recharts line chart and Search filter on `SCR-06`, and view the rank across all 15 challenges plus Hanoi Hall of Fame and Saved Trees on `SCR-08`.
+4. **Case Study #5 (`SCR-05`), Dashboard (`SCR-06`), & Global Leaderboard (`SCR-08`):** Solve a challenge in any of the 5 labs, verify the Recharts line chart and Search filter on `SCR-06`, and view the rank across all 15 challenges plus Hanoi Hall of Fame and Saved Trees on `SCR-08` (your row shows the `You` badge).
+5. **Offline Resilience:** In DevTools switch the network to Offline, clear a challenge to show the banner and the "saved on this device" toast, go Online, and show the single synced leaderboard row. Finish by opening `/nope` to show the 404 screen.
