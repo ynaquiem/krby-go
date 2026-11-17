@@ -16,12 +16,6 @@ enum CaseStudyType {
   TOWERS_OF_HANOI
 }
 
-enum Difficulty {
-  EASY
-  MEDIUM
-  HARD
-}
-
 enum ParkingAction {
   ARRIVE
   TEMP_EXIT
@@ -30,7 +24,7 @@ enum ParkingAction {
   REJECTED
 }
 
-model ParkingSimulationLog {
+model SimulationLog {
   id            String        @id @default(cuid())
   caseStudy     CaseStudyType
   vehicleNumber Int?
@@ -43,48 +37,52 @@ model ParkingSimulationLog {
 }
 
 model SavedTree {
-  id        String        @id @default(cuid())
-  clientId  String?       @db.VarChar(64)
-  author    String        @default("Anonymous") @db.VarChar(50)
-  treeType  CaseStudyType
-  rawInput  String        @db.VarChar(500)
-  inorder   String        @db.VarChar(500)
-  preorder  String        @db.VarChar(500)
-  postorder String        @db.VarChar(500)
-  createdAt DateTime      @default(now())
+  id         String        @id @default(cuid())
+  clientId   String        @db.VarChar(36)
+  playerName String
+  title      String        @default("Untitled tree") @db.VarChar(60)
+  treeType   CaseStudyType
+  rawInput   String        @db.VarChar(500)
+  inorder    String        @db.VarChar(500)
+  preorder   String        @db.VarChar(500)
+  postorder  String        @db.VarChar(500)
+  createdAt  DateTime      @default(now())
 
   @@index([treeType, createdAt(sort: Desc)])
+  @@index([clientId])
 }
 
 model HanoiScore {
   id              String   @id @default(cuid())
-  clientId        String   @db.VarChar(64)
-  playerName      String   @db.VarChar(50)
+  clientId        String   @db.VarChar(36)
+  playerName      String
   diskCount       Int
   movesUsed       Int
   optimalMoves    Int
   durationSeconds Int
-  updatedAt       DateTime @updatedAt
   createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   @@unique([clientId, diskCount])
-  @@index([diskCount, movesUsed(sort: Asc), durationSeconds(sort: Asc)])
+  @@index([diskCount, movesUsed(sort: Asc)])
 }
 
 model ChallengeScore {
   id              String        @id @default(cuid())
-  clientId        String        @db.VarChar(64)
-  playerName      String        @db.VarChar(50)
+  clientId        String        @db.VarChar(36)
+  playerName      String
   challengeId     String        @db.VarChar(60)
   challengeTitle  String        @db.VarChar(120)
   caseStudy       CaseStudyType
-  difficulty      Difficulty
+  difficulty      String        @db.VarChar(20)
   xpEarned        Int
+  movesUsed       Int?
   durationSeconds Int
-  updatedAt       DateTime      @updatedAt
   createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   @@unique([clientId, challengeId])
+  @@index([clientId])
   @@index([challengeId, xpEarned(sort: Desc), durationSeconds(sort: Asc)])
   @@index([caseStudy, createdAt(sort: Desc)])
 }
