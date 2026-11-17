@@ -232,7 +232,7 @@ Tasks 1-14 and 18-26 --> Task 15 tests --> Task 16 QA --> Task 17 release
 * **Implementation Steps:**
   1. Add `LearnerProfile`, `ScoreUpsertStatus`, `ScoreSubmissionResult`, and optional `isYou` to the leaderboard types.
   2. Add the two pure helper files (System Design Section 5.5).
-  3. Update the three Prisma models (`clientId`, `updatedAt`, unique keys, `SavedTree.title`) and run `npx prisma generate` then `npx prisma db push`.
+  3. Update the three Prisma models (`clientId`, `updatedAt`, unique keys, `SavedTree.title`) and change `playerName` to an unbounded `String` (TEXT). Run `npx prisma generate` then `npx prisma db push` (an existing database needs this to alter the `playerName` columns).
   4. Add `clientIdSchema`, `playerNameSchema`, the new `challengeScoreSchema`, `scoreSchema`, `treeSchema`, and the `limit` query schema. Detect the installed Zod major version and use only APIs that exist in it.
   5. Implement `upsertChallengeScore`, `upsertHanoiScore`, and `propagateRename` exactly as System Design Section 7.1 (with the `P2002` retry).
   6. Update the three routes: `201 created` or `200 improved` or `200 kept_best`, `503` fallback, no `clientId` in any response, `isYou` from the `x-client-id` header, `runtime = 'nodejs'`, `dynamic = 'force-dynamic'`.
@@ -312,6 +312,7 @@ Tasks 1-14 and 18-26 --> Task 15 tests --> Task 16 QA --> Task 17 release
   1. Build the banner (UI Architecture Section 14.2) using `useSyncExternalStore` for online state.
   2. Build `SkeletonCard` (`card`, `row`, `chart`, `podium`) and use it while `!isProfileLoaded` on the dashboard and while `loading` on the leaderboard components, with the same heights as real content.
   3. Show a `You` badge in `ChallengeLeaderboard` when `isYou` is true.
+  4. Protect the layout from very long nicknames in `ChallengeLeaderboard`, `HallOfFame`, and `TreeGallery`: `max-w-[220px] truncate` with a `title` tooltip showing the full name, and `break-words` for wrapping text.
 * **Done Criteria:** **TC-13** passes. Nothing jumps when real content replaces a skeleton.
 
 ### Task 26: Tests for Profiles, Personal Bests & Resilience
@@ -319,9 +320,9 @@ Tasks 1-14 and 18-26 --> Task 15 tests --> Task 16 QA --> Task 17 release
 * **Owner:** Vittorio Polo (Developer)
 * **Targets:** `tests/profile.test.ts`, `tests/personalBest.test.ts`, `tests/api.test.ts`, `tests/resilience.test.ts`
 * **Implementation Steps:**
-  1. `profile.test.ts`: nickname accept and reject cases, guest name range, 200 UUID checks, deterministic avatar and initials, store stability, legacy migration, throwing storage.
+  1. `profile.test.ts`: nickname accept and reject cases (there is no maximum length, so 21+ and 150-character names are accepted), guest name range, 200 UUID checks, deterministic avatar and initials, store stability, legacy migration, throwing storage.
   2. `personalBest.test.ts`: every row of System Design Section 7.1 plus `(5 moves, 20s)` beats `(no moves, 30s)`.
-  3. `api.test.ts`: extend with an in-memory Prisma fake. Cover `201`, `200 improved`, `200 kept_best`, rename propagation, `400` cases (bad `clientId`, bad name, unknown challenge), forged XP ignored, and no `clientId` in any `GET`.
+  3. `api.test.ts`: extend with an in-memory Prisma fake. Cover a `POST /api/challenge-scores` with a nickname longer than 100 characters being accepted, and also `201`, `200 improved`, `200 kept_best`, rename propagation, `400` cases (bad `clientId`, bad name, unknown challenge), forged XP ignored, and no `clientId` in any `GET`.
   4. `resilience.test.ts` (jsdom): slow event after 4000 ms, `TimeoutError` after 12000 ms, `dsa:network-ok` on `200`, and `NetworkStatusBanner` texts after `offline` and `online`.
 * **Done Criteria:** `npx vitest run` is fully green.
 

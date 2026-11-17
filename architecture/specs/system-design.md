@@ -197,7 +197,7 @@ The platform promises **0 Login Walls**. A learner is recognized by a random `cl
 | :--- | :--- |
 | **Where it lives** | `localStorage` key `dsa_learner_profile`, read through a `useSyncExternalStore` store (`hooks/learnerStore.ts`). A constant server snapshot keeps server and first client render identical, so there are no hydration warnings. |
 | **`clientId`** | UUID v4. Uses `crypto.randomUUID()` when available, otherwise `makeClientId()` (`randomUUID` is undefined on plain `http://`, for example a teammate testing over a LAN). |
-| **Nickname** | 2 to 20 characters. Letters, numbers, spaces, and `. _ - #` only. The first character must be a letter or number. Checked by `validatePlayerName` in the browser and again by Zod on the server. |
+| **Nickname** | At least 2 characters, with no maximum length. Letters, numbers, spaces, and `. _ - #` only. The first character must be a letter or number. Checked by `validatePlayerName` in the browser and again by Zod on the server. Long names are shortened only in the display (see Section 5.4), never in storage. |
 | **Guest name** | `AlgoExplorer #10` to `AlgoExplorer #99`. Assigned silently the first time a score is submitted if the learner never chose a name. |
 | **Avatar** | Derived from `avatarSeed` and the name by `avatarFromSeed` (shape, accent tone, initials). Nothing is uploaded. |
 | **Privacy** | `clientId` works like a private card number. It is sent on writes, never returned by any `GET`, and never placed in a URL. `GET` routes compute `isYou` from an `x-client-id` request header. |
@@ -409,7 +409,7 @@ export interface ScoreSubmissionResult {
 ### 5.4 Global Leaderboard (`SCR-08`, `/leaderboard`)
 
 Combines three persisted views under one hub:
-1. **Guided Challenge Arena Leaderboard (`components/leaderboard/ChallengeLeaderboard.tsx`):** Shows leaderboard entries across **all 15 challenges** (Stack, Queue, Binary Tree, BST, Hanoi), Top 3 XP Leaders podium cards, Case Study filter tabs, Difficulty filter pills, 15 individual challenge filter pills, live search box, and ranked score table (Player, Challenge, Case Study, Difficulty, Moves/Steps, Time, XP). Each player has ONE row per challenge (their personal best). The learner's own rows show a small `You` badge, driven by `isYou` from the API. While data loads, the UI shows skeleton shapes (`podium` plus `row`).
+1. **Guided Challenge Arena Leaderboard (`components/leaderboard/ChallengeLeaderboard.tsx`):** Shows leaderboard entries across **all 15 challenges** (Stack, Queue, Binary Tree, BST, Hanoi), Top 3 XP Leaders podium cards, Case Study filter tabs, Difficulty filter pills, 15 individual challenge filter pills, live search box, and ranked score table (Player, Challenge, Case Study, Difficulty, Moves/Steps, Time, XP). Each player has ONE row per challenge (their personal best). The learner's own rows show a small `You` badge, driven by `isYou` from the API. Because nicknames can be very long, the leaderboard, Hall of Fame, and Tree Gallery shorten names in the display only (`max-w-[220px] truncate`, with the full name in a `title` tooltip) and use `break-words` in card layouts, so long names never stretch the layout. While data loads, the UI shows skeleton shapes (`podium` plus `row`).
 2. **Towers of Hanoi Hall of Fame:** Optimal move & speed rankings filtered by `3` to `7` disks (`/api/scores`).
 3. **Community Saved Tree Gallery:** Shared Binary Tree & BST configurations with one-click reload into `/case-studies/binary-tree` or `/case-studies/bst` (`/api/trees`).
 
@@ -419,9 +419,9 @@ Both files are 100% pure TypeScript with no React, Next.js, or Prisma imports.
 
 | Export | File | Behavior |
 | :--- | :--- | :--- |
-| `PLAYER_NAME_MIN`, `PLAYER_NAME_MAX` | `playerProfile.ts` | `2` and `20`. |
+| `PLAYER_NAME_MIN` | `playerProfile.ts` | `2`. There is no `PLAYER_NAME_MAX` and no maximum length check. |
 | `normalizePlayerName(raw)` | `playerProfile.ts` | Collapses repeated whitespace and trims. |
-| `validatePlayerName(raw)` | `playerProfile.ts` | Returns `{ ok: true, name }` or `{ ok: false, error }`. Accepts `Yanah T`, `Jo-Ann_2.0`, `AlgoExplorer #47`. Rejects `A`, a 21-character name, `<b>hi</b>`, emoji, and `-bad`. |
+| `validatePlayerName(raw)` | `playerProfile.ts` | Returns `{ ok: true, name }` or `{ ok: false, error }`. Accepts `Yanah T`, `Jo-Ann_2.0`, `AlgoExplorer #47`. Also accepts names of 21 or more characters (including 150 characters). Rejects `A`, `<b>hi</b>`, emoji, and `-bad`. |
 | `makeGuestName(rand?)` | `playerProfile.ts` | `AlgoExplorer #10` (rand `0`) to `AlgoExplorer #99` (rand `0.999999`). |
 | `makeAvatarSeed(rand?)` | `playerProfile.ts` | 8 lowercase hex characters. |
 | `makeClientId(rand?)` | `playerProfile.ts` | UUID v4 shaped string for browsers without `crypto.randomUUID`. |
@@ -486,7 +486,7 @@ model SimulationLog {
 model SavedTree {
   id         String        @id @default(cuid())
   clientId   String        @db.VarChar(36)
-  playerName String        @db.VarChar(50)
+  playerName String
   title      String        @default("Untitled tree") @db.VarChar(60)
   treeType   CaseStudyType
   rawInput   String        @db.VarChar(500)
@@ -502,7 +502,7 @@ model SavedTree {
 model HanoiScore {
   id              String   @id @default(cuid())
   clientId        String   @db.VarChar(36)
-  playerName      String   @db.VarChar(50)
+  playerName      String
   diskCount       Int
   movesUsed       Int
   optimalMoves    Int
@@ -517,7 +517,7 @@ model HanoiScore {
 model ChallengeScore {
   id              String        @id @default(cuid())
   clientId        String        @db.VarChar(36)
-  playerName      String        @db.VarChar(50)
+  playerName      String
   challengeId     String        @db.VarChar(60)
   challengeTitle  String        @db.VarChar(120)
   caseStudy       CaseStudyType
@@ -538,7 +538,8 @@ model ChallengeScore {
 **Schema notes (v3.1):**
 
 * `HanoiScore` and `ChallengeScore` keep their existing field names (`movesUsed`, `durationSeconds`). They are not renamed, so tests and TC-08 stay valid. They gain `clientId`, `updatedAt`, and a unique key so each player has ONE personal-best row.
-* `playerName` stays `VarChar(50)`. The enums, `SimulationLog`, the generator, and the datasource are unchanged.
+* `playerName` is an unbounded `String` (PostgreSQL `TEXT`) on `SavedTree`, `HanoiScore`, and `ChallengeScore`, because nicknames have no maximum length. The enums, `SimulationLog`, the generator, and the datasource are unchanged.
+* **Existing database:** the column type changes from `VARCHAR(50)` to `TEXT`, so run `npx prisma db push` (or apply a migration) on every database that already has these tables, including production.
 * After editing the schema run `npx prisma generate`, then `npx prisma db push`. On a DEVELOPMENT database only, add `--force-reset` if existing duplicate rows block the new unique keys.
 
 ---
@@ -547,7 +548,7 @@ model ChallengeScore {
 
 All Persistence Layer endpoints validate payloads with Zod (`server/validators.ts`). Every route exports `runtime = 'nodejs'` and `dynamic = 'force-dynamic'`. Malformed JSON returns `400`. Invalid payloads return `400 { error: 'Invalid payload', details }`. When Prisma cannot connect the route returns `503 { error: 'Database unavailable', fallback: true }`.
 
-**Shared field rules:** `clientId` is a UUID. `playerName` is normalized and checked with `validatePlayerName` (error text is reused in the Zod issue). Every `POST` body carries both.
+**Shared field rules:** `clientId` is a UUID. `playerName` is normalized and checked with `validatePlayerName` (error text is reused in the Zod issue). It has a minimum of 2 characters and no maximum, so a 150-character nickname is accepted. Every `POST` body carries both.
 
 * **`POST/GET /api/logs`:** Validates and returns the latest 50 `SimulationLog` audit records filtered by `caseStudy`.
 * **`POST/GET /api/trees`:** Validates `clientId`, `playerName`, `title` (trimmed, 1 to 60 characters, default `Untitled tree`), `rawInput` (`<= 500` chars) and traversal outputs; creates a `SavedTree` record and returns `201`. `GET` never returns `clientId` and sets `isYou` from the `x-client-id` header.
