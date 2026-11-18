@@ -363,7 +363,7 @@ Work is divided vertically by feature and horizontally by design/engineering spe
   app/not-found.tsx
   app/global-error.tsx
   components/home/HeroSection.tsx
-  components/home/MiniHanoiPreview.tsx
+  components/home/DSALabsPreview.tsx
   components/layout/WelcomeNicknameModal.tsx
   components/layout/Sidebar.tsx
   components/layout/CaseStudyHeader.tsx
