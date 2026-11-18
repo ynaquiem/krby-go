@@ -1,39 +1,34 @@
-export enum ParkingQueueAction {
-  ENQUEUE = 'ENQUEUE',
-  DEQUEUE = 'DEQUEUE',
-  ROTATE = 'ROTATE',
-  DEPART_SPECIFIC = 'DEPART_SPECIFIC',
+export enum ParkingAction {
+  ARRIVE = 'ARRIVE',
+  TEMP_EXIT = 'TEMP_EXIT',
+  DEPART = 'DEPART',
+  RE_ENTER = 'RE_ENTER',
   REJECTED = 'REJECTED'
 }
 
 export interface QueueLogSnapshot {
   step: number;
-  action: ParkingQueueAction;
-  vehicleNumber?: number;
+  action: ParkingAction;
+  vehicleNumber?: string;
   slotIndex?: number;
   message: string;
   queue: string[];
 }
 
 export class ParkingQueueManager {
-  private queue: string[] = []; // index 0 is front of queue (next to be served), queue[length - 1] is back
+  private queue: string[] = []; // index 0 is front of queue, queue[length - 1] is back
   private readonly maxCapacity: number = 10;
   public snapshots: QueueLogSnapshot[] = [];
   private stepCounter: number = 0;
   private nextVehicleIdNum: number = 1;
 
   constructor() {
-    this.recordSnapshot(
-      ParkingQueueAction.ENQUEUE,
-      undefined,
-      undefined,
-      "Initialized empty 10-slot FIFO Parking Queue lane."
-    );
+    // Removed initial dummy snapshots as per requirements
   }
 
   private recordSnapshot(
-    action: ParkingQueueAction,
-    vehicleNumber?: number,
+    action: ParkingAction,
+    vehicleNumber?: string,
     slotIndex?: number,
     message: string = ""
   ): void {
@@ -47,42 +42,53 @@ export class ParkingQueueManager {
     });
   }
 
-  /*
-   * Enqueues a vehicle into the FIFO(First In, First Out) lane. Enforces max capacity of 10.
+  /**
+   * Enqueues a vehicle into the FIFO lane with optional custom plate/ID support.
    */
-  public enqueue(): { success: boolean; vehicleId?: string; message?: string } {
-    const vehicleId = `#${this.nextVehicleIdNum}`;
-    const vehicleNumber = this.nextVehicleIdNum;
+  public enqueue(customVehicleId?: string): { success: boolean; vehicleId?: string; message?: string } {
+    const assignedId = customVehicleId ? customVehicleId.trim() : `#${this.nextVehicleIdNum}`;
+
+    if (this.queue.includes(assignedId)) {
+      this.recordSnapshot(
+        ParkingAction.REJECTED,
+        assignedId,
+        this.queue.indexOf(assignedId),
+        `[Rejected] Vehicle ${assignedId} is already in the queue.`
+      );
+      return { success: false, message: `Vehicle ${assignedId} is already in the queue.` };
+    }
 
     if (this.queue.length >= this.maxCapacity) {
       this.recordSnapshot(
-        ParkingQueueAction.REJECTED,
-        vehicleNumber,
+        ParkingAction.REJECTED,
+        assignedId,
         this.queue.length,
-        `[Rejected] Cannot enqueue ${vehicleId}: Drive-thru queue has reached maximum capacity (${this.maxCapacity} vehicles).`
+        `[Rejected] Cannot enqueue ${assignedId}: Drive-thru queue has reached maximum capacity (${this.maxCapacity} vehicles).`
       );
-      return { success: false, message: `Queue is at maximum capacity (${this.maxCapacity} vehicles). Cannot enqueue ${vehicleId}.` };
+      return { success: false, message: `Queue is at maximum capacity (${this.maxCapacity} vehicles). Cannot enqueue ${assignedId}.` };
     }
 
-    this.queue.push(vehicleId);
+    this.queue.push(assignedId);
     const slotIndex = this.queue.length - 1;
     this.recordSnapshot(
-      ParkingQueueAction.ENQUEUE,
-      vehicleNumber,
+      ParkingAction.ARRIVE,
+      assignedId,
       slotIndex,
-      `Vehicle ${vehicleId} joined the queue at position ${this.queue.length} (Back of line).`
+      `Vehicle ${assignedId} joined the queue at position ${this.queue.length} (Back of line).`
     );
-    this.nextVehicleIdNum++;
-    return { success: true, vehicleId };
+    if (!customVehicleId) {
+      this.nextVehicleIdNum++;
+    }
+    return { success: true, vehicleId: assignedId };
   }
 
-  /*
-   * Dequeues the front vehicle in FIFO(First In, First Out) order.
+  /**
+   * Dequeues the front vehicle in FIFO order.
    */
   public dequeueFront(): { success: boolean; servedVehicle?: string; message?: string } {
     if (this.queue.length === 0) {
       this.recordSnapshot(
-        ParkingQueueAction.REJECTED,
+        ParkingAction.REJECTED,
         undefined,
         undefined,
         `[Rejected] Cannot dequeue: Drive-thru queue is empty.`
@@ -91,90 +97,80 @@ export class ParkingQueueManager {
     }
 
     const servedVehicle = this.queue.shift()!;
-    const numericMatch = servedVehicle.match(/\d+/);
-    const vehicleNumber = numericMatch ? parseInt(numericMatch[0], 10) : undefined;
-
     this.recordSnapshot(
-      ParkingQueueAction.DEQUEUE,
-      vehicleNumber,
+      ParkingAction.DEPART,
+      servedVehicle,
       0,
       `Vehicle ${servedVehicle} was served at the front and left the queue (FIFO).`
     );
     return { success: true, servedVehicle };
   }
 
-  /*
-   * Allows a specific vehicle in the queue to depart out of order.
-   * If the target vehicle is at the back of the queue (e.g., #10), it departs directly
-   * and #9 naturally becomes the last vehicle. If it's in the middle/front, vehicle ahead rotate out.
+  /**
+   * Specific departure method with rotation support.
    */
-  public departsSpecific(targetVehicleId: string): { success: boolean; message?: string } {
-    const index = this.queue.indexOf(targetVehicleId);
-    const numericMatch = targetVehicleId.match(/\d+/);
-    const vehicleNumber = numericMatch ? parseInt(numericMatch[0], 10) : undefined;
+  public departSpecific(targetVehicleId: string): { success: boolean; message?: string } {
+    const vehicleId = targetVehicleId.trim();
+    const index = this.queue.indexOf(vehicleId);
 
     if (index === -1) {
       this.recordSnapshot(
-        ParkingQueueAction.REJECTED,
-        vehicleNumber,
+        ParkingAction.REJECTED,
+        vehicleId,
         undefined,
-        `[Rejected] Vehicle ${targetVehicleId} is not in the queue.`
+        `[Rejected] Vehicle ${vehicleId} is not in the queue.`
       );
-      return { success: false, message: `Vehicle ${targetVehicleId} is not in the queue.` };
+      return { success: false, message: `Vehicle ${vehicleId} is not in the queue.` };
     }
 
-    // If the target is at the very back of the queue, it can depart directly without rotating vehicles ahead
+    // If target is at the very back of the queue, departs directly without rotating vehicles ahead
     if (index === this.queue.length - 1) {
       this.queue.pop();
       const newLast = this.queue.length > 0 ? this.queue[this.queue.length - 1] : 'none';
       this.recordSnapshot(
-        ParkingQueueAction.DEPART_SPECIFIC,
-        vehicleNumber,
+        ParkingAction.DEPART,
+        vehicleId,
         index,
-        `Vehicle ${targetVehicleId} (at the back) successfully departed from the queue. Vehicle ${newLast} is now the last vehicle.`
+        `Vehicle ${vehicleId} (at the back) successfully departed from the queue. Vehicle ${newLast} is now the last vehicle.`
       );
       return { success: true };
     }
 
     this.recordSnapshot(
-      ParkingQueueAction.DEPART_SPECIFIC,
-      vehicleNumber,
+      ParkingAction.DEPART,
+      vehicleId,
       index,
-      `Vehicle ${targetVehicleId} at position ${index + 1} requested specific departure. Vehicles ahead will rotate out.`
+      `Vehicle ${vehicleId} at position ${index + 1} requested specific departure. Vehicles ahead will rotate out.`
     );
 
     const rotated: string[] = [];
     while (this.queue.length > 0) {
       const current = this.queue.shift()!;
-      if (current === targetVehicleId) {
+      if (current === vehicleId) {
         this.recordSnapshot(
-          ParkingQueueAction.DEPART_SPECIFIC,
-          vehicleNumber,
+          ParkingAction.DEPART,
+          vehicleId,
           0,
-          `Vehicle ${targetVehicleId} successfully exited the queue lane.`
+          `Vehicle ${vehicleId} successfully exited the queue lane.`
         );
         break;
       } else {
         rotated.push(current);
-        const curNumMatch = current.match(/\d+/);
-        const curVehNum = curNumMatch ? parseInt(curNumMatch[0], 10) : undefined;
         this.recordSnapshot(
-          ParkingQueueAction.ROTATE,
-          curVehNum,
+          ParkingAction.TEMP_EXIT,
+          current,
           undefined,
           `Vehicle ${current} temporarily rotates out of line.`
         );
       }
     }
 
-    // Restore vehicles that were ahead back into the queue behind
+    // Restore vehicles ahead bakc into the queue behind the departed vehicle
     for (const vehicle of rotated) {
       this.queue.push(vehicle);
-      const retNumMatch = vehicle.match(/\d+/);
-      const retVehNum = retNumMatch ? parseInt(retNumMatch[0], 10) : undefined;
       this.recordSnapshot(
-        ParkingQueueAction.ENQUEUE,
-        retVehNum,
+        ParkingAction.RE_ENTER,
+        vehicle,
         this.queue.length - 1,
         `Vehicle ${vehicle} re-enters the back of the queue lane.`
       );
@@ -183,17 +179,18 @@ export class ParkingQueueManager {
     return { success: true };
   }
 
+  /**
+   * Backward-compatible alias for departSpecific.
+   */
+  public departsSpecific(targetVehicleId: string): { success: boolean; message?: string } {
+    return this.departSpecific(targetVehicleId);
+  }
+
   public reset(): void {
     this.queue = [];
     this.snapshots = [];
     this.stepCounter = 0;
     this.nextVehicleIdNum = 1;
-    this.recordSnapshot(
-      ParkingQueueAction.ENQUEUE,
-      undefined,
-      undefined,
-      "Reset parking queue manager."
-    );
   }
 
   public getQueue(): string[] {
