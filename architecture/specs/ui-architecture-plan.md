@@ -354,12 +354,13 @@ Built on the existing `Modal` primitive. Mounted once in `app/layout.tsx` inside
 | Title | "Welcome to DSA.LAB" | "Change your nickname" |
 | Body | "Pick a nickname for the leaderboard. No account or password needed." | "Your scores keep their place. Only the name changes." |
 | Field | Text input with live `AvatarBadge` preview (initial `?` when empty) | Same |
-| Helper text | "2 to 20 characters. Letters, numbers, spaces, and . _ - # only." and a live counter (for example `7 / 20`) | Same |
+| Helper text | "At least 2 characters (unlimited length). Letters, numbers, spaces, and . _ - # only." and a live counter showing the length (for example `7 chars`) | Same |
 | Primary button | `Start Exploring` (ArrowRight icon) | `Save name` |
 | Secondary button | `Continue as Guest` | `Cancel` |
 
 * **Opens when** the profile is loaded, the learner has not onboarded, it was not dismissed in this tab, and the path starts with `/case-studies` or equals `/challenges`; or when `isOnboardingOpen` is true (rename mode if already onboarded).
 * **Keyboard and focus:** focus goes to the input on open, `Enter` submits, focus stays trapped, and `Esc` or the backdrop dismisses for this tab (welcome mode) or closes (rename mode).
+* **Length:** the input has no `maxLength` attribute and the counter is only informational (`{normalized.length} chars`).
 * **Validation:** `validatePlayerName`. The inline error appears only after the first submit attempt or blur, never on the first keystroke.
 * **Success:** toast `NOTIF-06` ("Nickname saved"), the modal closes, and `dsa:onboarding-complete` is dispatched for the Hero.
 * **Hydration:** returns `null` until `isProfileLoaded`.
@@ -373,6 +374,14 @@ Built on the existing `Modal` primitive. Mounted once in `app/layout.tsx` inside
   * Onboarded: `AvatarBadge` (`sm`) + truncated name + a `Pencil` icon button.
   * Collapsed sidebar: avatar only, with `aria-label="Edit nickname, currently <name>"`.
 * **Action:** the pencil calls `openOnboardingModal()`. No existing navigation item changes.
+
+### 13.4b Long Nickname Display Rules
+
+Nicknames have no maximum length, so every place that shows a name must protect the layout:
+
+* **Table cells** (`ChallengeLeaderboard`, `HallOfFame`, `TreeGallery`): `max-w-[220px] truncate` plus a `title` attribute with the full name, so hovering shows it.
+* **Cards and wrapping text** (podium cards, gallery cards): `break-words` so a long word wraps instead of overflowing.
+* **Sidebar pill:** keeps the truncated name (Section 13.4).
 
 ### 13.5 Avatar Badge
 

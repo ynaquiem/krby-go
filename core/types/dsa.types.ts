@@ -67,6 +67,7 @@ export interface TreeNodeData {
   value: string | number;
   left: TreeNodeData | null;
   right: TreeNodeData | null;
+  depth: number;
   x: number;
   y: number;
 }
@@ -104,8 +105,41 @@ export interface ChallengeSpec {
 }
 
 /** Automated verification outcome returned by the challenge grader. */
-export interface ChallengeResult {
+export interface ChallengeGradeResult {
   passed: boolean;
   feedback: string;
   xpEarned: number;
+}
+
+/** Persistent passwordless learner identity stored in browser localStorage. */
+export interface LearnerProfile {
+  clientId: string;
+  playerName: string;
+  avatarSeed: string;
+  hasOnboarded: boolean;
+}
+
+/** Outcome of a personal-best score upsert on the server. */
+export type ScoreUpsertStatus = 'created' | 'improved' | 'kept_best';
+
+/** Client-side result returned after publishing a challenge score. */
+export interface ScoreSubmissionResult {
+  status: ScoreUpsertStatus;
+  queuedOffline: boolean;
+}
+
+/** Public leaderboard entry for a Guided Challenge Arena score. */
+export interface ChallengeLeaderboardEntry {
+  id: string;
+  playerName: string;
+  challengeId: string;
+  challengeTitle: string;
+  caseStudy: string;
+  difficulty: string;
+  xpEarned: number;
+  movesUsed?: number | null;
+  durationSeconds: number;
+  createdAt?: string;
+  updatedAt?: string;
+  isYou?: boolean;
 }
