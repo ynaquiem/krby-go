@@ -15,6 +15,7 @@ export class BinaryTreeBuilder {
     if (op === '^') return 3;
     if (op === '*' || op === '/') return 2;
     if (op === '+' || op === '-') return 1;
+    if (op === '~') return 2.5; // unary minus: tighter than * and /, looser than ^
     return 0;
   }
 
@@ -60,7 +61,9 @@ export class BinaryTreeBuilder {
     const output: string[] = [];
     const operators: string[] = [];
 
-    for (const token of tokens) {
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i];
+      const prev = i > 0 ? tokens[i - 1] : undefined;
       if (/^[A-Za-z0-9]/.test(token)) {
         output.push(token);
       } else if (token === '(') {
@@ -71,6 +74,14 @@ export class BinaryTreeBuilder {
         }
         if (operators.length === 0) throw new Error('Mismatched parentheses: extra ")".');
         operators.pop();
+      } else if (
+        token === '-' &&
+        (prev === undefined || prev === '(' || '+-*/^'.includes(prev))
+      ) {
+        // Unary minus (start of input, after "(", or after another operator).
+        // It is a prefix operator, so it is pushed without popping anything.
+        // '~' is the internal postfix token for it.
+        operators.push('~');
       } else {
         while (operators.length > 0 && operators[operators.length - 1] !== '(') {
           const top = this.getPrecedence(operators[operators.length - 1]);
@@ -98,8 +109,14 @@ export class BinaryTreeBuilder {
     const stack: BinaryTreeNode[] = [];
 
     for (const token of postfix) {
-      const node = new BinaryTreeNode(token);
+      const node = new BinaryTreeNode(token === '~' ? '-' : token);
       if (/^[A-Za-z0-9]/.test(token)) {
+        stack.push(node);
+      } else if (token === '~') {
+        // Unary minus node: one child, stored on the right so inorder reads "- x".
+        const operand = stack.pop();
+        if (!operand) throw new Error('Unary minus is missing an operand.');
+        node.right = operand;
         stack.push(node);
       } else {
         const right = stack.pop();
@@ -134,15 +151,16 @@ export class BinaryTreeBuilder {
     const cleaned = arr.map((v) => v.trim());
     if (cleaned.some((v) => v === '')) throw new Error('Empty values are not allowed.');
     this.assertNoDuplicates(cleaned);
-    return this.buildBalancedRecursive(cleaned);
+    return this.buildBalancedRecursive(cleaned, 0, cleaned.length - 1);
   }
 
-  private static buildBalancedRecursive(arr: string[]): BinaryTreeNode | null {
-    if (arr.length === 0) return null;
-    const mid = Math.floor(arr.length / 2);
+  // Upper middle element becomes the root. Index bounds avoid copying subarrays, so this is O(n).
+  private static buildBalancedRecursive(arr: string[], lo: number, hi: number): BinaryTreeNode | null {
+    if (lo > hi) return null;
+    const mid = Math.floor((lo + hi + 1) / 2);
     const node = new BinaryTreeNode(arr[mid]);
-    node.left = this.buildBalancedRecursive(arr.slice(0, mid));
-    node.right = this.buildBalancedRecursive(arr.slice(mid + 1));
+    node.left = this.buildBalancedRecursive(arr, lo, mid - 1);
+    node.right = this.buildBalancedRecursive(arr, mid + 1, hi);
     return node;
   }
 
