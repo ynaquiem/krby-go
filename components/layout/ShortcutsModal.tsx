@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useRef } from 'react';
 import { Keyboard, X } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 
 export interface ShortcutItem {
   keys: string[];
@@ -107,7 +108,7 @@ export function ShortcutsModal({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-4 backdrop-blur-sm"
     >
       <div
         ref={dialogRef}
@@ -115,51 +116,49 @@ export function ShortcutsModal({
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border-[3px] border-ink bg-surface text-primary shadow-brutal-lg"
+        className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border-[3px] border-ink bg-canvas text-primary shadow-brutal-xl"
       >
-        <div className="h-2.5 w-full border-b-2 border-ink bg-accent-yellow" aria-hidden="true" />
-
-        <div className="flex items-center justify-between gap-3 border-b-[3px] border-ink px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-ink bg-accent-sky text-on-accent shadow-brutal-sm">
+        <div className="flex items-center justify-between gap-3 border-b-[3px] border-ink bg-accent-yellow px-5 py-4 text-on-accent">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-ink bg-surface text-primary">
               <Keyboard className="h-5 w-5" aria-hidden="true" />
             </span>
-            <h2 id={titleId} className="font-display text-lg font-bold text-primary md:text-xl">
+            <h2 id={titleId} className="font-display text-lg md:text-xl">
               {title}
             </h2>
           </div>
 
-          <button
+          <Button
             ref={closeButtonRef}
-            type="button"
+            variant="surface"
+            size="icon"
             onClick={onClose}
             aria-label="Close keyboard shortcuts modal"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border-2 border-ink bg-surface-muted text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
           >
             <X className="h-5 w-5" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto p-5">
           {groups.map((group) => (
             <div key={group.category} className="space-y-2.5">
-              <h3 className="font-mono text-xs font-bold tracking-wider text-secondary uppercase">
+              <h3 className="font-subheading text-sm font-semibold text-secondary">
                 {group.category}
               </h3>
-              <ul className="divide-y-2 divide-ink overflow-hidden rounded-xl border-2 border-ink bg-surface shadow-brutal-sm">
+              <ul className="divide-y-2 divide-ink/30 overflow-hidden rounded-2xl border-2 border-ink bg-surface shadow-brutal-sm">
                 {group.items.map((item) => (
                   <li
                     key={item.description}
-                    className="flex items-center justify-between gap-4 px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-4 px-4 py-3"
                   >
                     <span className="font-sans text-sm font-medium text-primary">
                       {item.description}
                     </span>
-                    <div className="flex shrink-0 items-center gap-1">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       {item.keys.map((keyLabel) => (
                         <kbd
                           key={keyLabel}
-                          className="rounded-lg border-2 border-ink bg-surface-muted px-2 py-0.5 font-mono text-xs font-bold text-primary shadow-brutal-sm"
+                          className="min-w-[2rem] rounded-lg border-2 border-ink bg-surface-muted px-2 py-0.5 text-center font-mono text-xs font-bold text-primary shadow-brutal-sm"
                         >
                           {keyLabel}
                         </kbd>
@@ -173,13 +172,9 @@ export function ShortcutsModal({
         </div>
 
         <div className="flex justify-end border-t-[3px] border-ink bg-surface-muted px-5 py-3.5">
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[44px] rounded-xl border-2 border-ink bg-accent-lime px-5 py-2 font-sans text-sm font-bold text-on-accent shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
-          >
+          <Button variant="lime" onClick={onClose}>
             Got it
-          </button>
+          </Button>
         </div>
       </div>
     </div>
