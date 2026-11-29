@@ -1,10 +1,12 @@
 import React from 'react';
+import { Card } from '@/components/ui/Card';
 
 export interface CaseStudyWorkbenchProps {
   header: React.ReactNode;
   banner?: React.ReactNode;
   canvas: React.ReactNode;
   controls?: React.ReactNode;
+  /** Pass Card-based content (MemoryInspectorCard, AlgorithmTracerCard). The column adds no frame of its own. */
   inspector?: React.ReactNode;
   scrubber?: React.ReactNode;
   footer?: React.ReactNode;
@@ -33,16 +35,11 @@ export function CaseStudyWorkbench({
             inspector ? 'lg:col-span-8' : 'lg:col-span-12'
           }`}
         >
-          <div className="overflow-hidden rounded-2xl border-[3px] border-ink bg-surface shadow-brutal-md">
-            <div className="h-2 w-full border-b-2 border-ink bg-accent-sky" aria-hidden="true" />
+          <Card variant="heavy" accentTop="sky" noPadding>
             <div className="p-4 md:p-6">{canvas}</div>
-          </div>
+          </Card>
 
-          {controls && (
-            <div className="rounded-2xl border-2 border-ink bg-surface p-4 shadow-brutal-md">
-              {controls}
-            </div>
-          )}
+          {controls && <Card>{controls}</Card>}
 
           {scrubber}
         </div>
@@ -50,15 +47,9 @@ export function CaseStudyWorkbench({
         {inspector && (
           <aside
             aria-label="Algorithm inspector"
-            className="min-w-0 lg:col-span-4"
+            className="min-w-0 space-y-4 lg:col-span-4"
           >
-            <div className="h-full overflow-hidden rounded-2xl border-2 border-ink bg-surface shadow-brutal-md">
-              <div
-                className="h-2 w-full border-b-2 border-ink bg-accent-lavender"
-                aria-hidden="true"
-              />
-              <div className="p-4 md:p-5">{inspector}</div>
-            </div>
+            {inspector}
           </aside>
         )}
       </div>
