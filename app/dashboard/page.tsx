@@ -103,15 +103,9 @@ const STATUS_BADGE: Record<
   'not-started': { label: 'Not Started', variant: 'muted' },
 };
 
-export interface DashboardPageProps {
-  isProfileLoaded?: boolean;
-  modules?: DashboardModuleRecord[];
-}
-
-export default function DashboardPage({
-  isProfileLoaded = true,
-  modules = DEFAULT_MODULES,
-}: DashboardPageProps) {
+export default function DashboardPage() {
+  const isProfileLoaded = true;
+  const modules = DEFAULT_MODULES;
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'linear' | 'trees' | 'recursion'>(
     'all'
@@ -168,7 +162,7 @@ export default function DashboardPage({
 
         <div className="flex flex-wrap gap-2">
           <Link href="/challenges">
-            <Button variant="lime" rightIcon={<ArrowUpRight className="h-4 w-4" aria-hidden="true" />}>
+            <Button variant="primary" className="bg-[#C3E956] text-[var(--border-ink)] hover:bg-[#b5df42]" rightIcon={<ArrowUpRight className="h-4 w-4" aria-hidden="true" />}>
               Challenge Arena
             </Button>
           </Link>
