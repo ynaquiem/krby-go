@@ -172,8 +172,7 @@ export function ShortcutsModal({
         </div>
 
         <div className="flex justify-end border-t-[3px] border-ink bg-surface-muted px-5 py-3.5">
-          <Button variant="lime" onClick={onClose}>
-            Got it
+          <Button variant="primary" className="bg-[var(--accent-lime)] text-[var(--text-on-accent)]" onClick={onClose}>
           </Button>
         </div>
       </div>
