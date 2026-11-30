@@ -83,7 +83,7 @@ export function MemoryInspectorCard({
           <Layers className="h-5 w-5 shrink-0" aria-hidden="true" />
           <h3 className="font-subheading truncate text-base font-semibold">{heading}</h3>
         </div>
-        <Badge variant="default" mono>
+        <Badge variant="default" className="font-mono">
           {frames.length} {frames.length === 1 ? "frame" : "frames"}
         </Badge>
       </div>
