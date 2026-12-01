@@ -9,7 +9,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { MotionRoot } from "@/components/layout/MotionRoot";
 import { AppShell } from "@/components/layout/Sidebar";
-import { NetworkStatusBanner } from "@/components/ui/NetworkStatusBanner";
+
 
 const lexendMega = Lexend_Mega({
   subsets: ["latin"],
@@ -52,7 +52,6 @@ export default function RootLayout({
       <body className="bg-backdrop font-sans text-primary antialiased">
         <ThemeProvider>
           <MotionRoot>
-            <NetworkStatusBanner />
             <AppShell>{children}</AppShell>
           </MotionRoot>
         </ThemeProvider>

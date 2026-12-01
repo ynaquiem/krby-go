@@ -38,8 +38,7 @@ const STATUS_STYLES: Record<
     stripClass: string;
     icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
   }
-= {
-
+> = {
   idle: { label: 'Ready', badge: 'sky', stripClass: 'bg-accent-sky', icon: Target },
   'in-progress': { label: 'In Progress', badge: 'yellow', stripClass: 'bg-accent-yellow', icon: Target },
   success: { label: 'Solved', badge: 'lime', stripClass: 'bg-accent-lime', icon: CheckCircle2 },
@@ -84,9 +83,9 @@ export function ChallengeStatusBanner({
             </h2>
 
             {typeof movesCount === 'number' && (
-              <Badge variant="muted" mono>
+              <Badge variant="muted" className="font-mono">
                 Moves: {movesCount}
-                {typeof optimalMoves === 'number' ?  / Optimal: ${optimalMoves} : ''}
+                {typeof optimalMoves === 'number' ? ` / Optimal: ${optimalMoves}` : ''}
               </Badge>
             )}
           </div>
@@ -132,7 +131,7 @@ export function ChallengeStatusBanner({
           {onViewProof && (
             <Button
               size="sm"
-              variant="lime"
+              variant="primary" className="bg-[var(--accent-lime)] text-[var(--text-on-accent)]"
               onClick={onViewProof}
               leftIcon={<Award className="h-4 w-4" aria-hidden="true" />}
             >

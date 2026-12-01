@@ -138,7 +138,7 @@ export function WelcomeNicknameModal() {
   const validateDraft = (value: string): string | null => {
     const trimmed = value.replace(/\s+/g, ' ').trim();
     if (trimmed.length > MODAL_MAX_CHARS) {
-      return Use at most ${MODAL_MAX_CHARS} characters.;
+      return `Use at most ${MODAL_MAX_CHARS} characters.`;
     }
     const check = validatePlayerName(value);
     return check.ok ? null : check.error;
@@ -165,7 +165,7 @@ export function WelcomeNicknameModal() {
     window.dispatchEvent(
       new CustomEvent(ONBOARDING_COMPLETE_EVENT, { detail: nextProfile })
     );
-    showToast(Playing as ${guestName}, 'info');
+    showToast(`Playing as ${guestName}`, 'info');
     setIsOpen(false);
   };
 
@@ -201,8 +201,8 @@ export function WelcomeNicknameModal() {
     // NOTIF-06 toast feedback
     showToast(
       mode === 'rename'
-        ? Nickname updated to ${check.name}!
-        : Welcome to DSA.LAB, ${check.name}!,
+        ? `Nickname updated to ${check.name}!`
+        : `Welcome to DSA.LAB, ${check.name}!`,
       'success'
     );
     setIsOpen(false);
@@ -309,7 +309,7 @@ export function WelcomeNicknameModal() {
           )}
           <Button
             type="submit"
-            variant="lime"
+            variant="primary" className="bg-[var(--accent-lime)] text-[var(--text-on-accent)]"
             leftIcon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
           >
             {mode === 'rename' ? 'Save Nickname' : 'Start Exploring'}

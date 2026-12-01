@@ -36,7 +36,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const showToast = useCallback(
     (message: string, type: ToastKind = 'info') => {
-      const id = ${Date.now()}-${Math.random().toString(36).slice(2, 7)};
+      const id =` ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       setToasts((prev) => [...prev.slice(-2), { id, message, type }]);
       window.setTimeout(() => {
         dismissToast(id);
