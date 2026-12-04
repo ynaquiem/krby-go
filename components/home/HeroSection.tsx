@@ -97,7 +97,7 @@ export function HeroSection({
           <div className="flex w-full flex-col gap-3 pt-1 sm:w-auto sm:flex-row sm:flex-wrap">
             <Button
               size="lg"
-              variant="lime"
+              variant="primary" className="bg-[var(--accent-lime)] text-[var(--text-on-accent)]"
               onClick={onLaunchLab}
               rightIcon={<ArrowDownRight className="h-5 w-5" aria-hidden="true" />}
             >
