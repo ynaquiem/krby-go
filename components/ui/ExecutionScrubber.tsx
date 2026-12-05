@@ -59,7 +59,7 @@ export function ExecutionScrubber({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
-            <Badge variant="default" mono>
+            <Badge variant="default" font-mono>
               STEP {hasSteps ? String(clampedStep + 1).padStart(2, '0') : '00'} /{' '}
               {String(totalSteps).padStart(2, '0')}
             </Badge>
@@ -99,7 +99,7 @@ export function ExecutionScrubber({
           <div className="h-4 w-full overflow-hidden rounded-full border-2 border-ink bg-surface-muted">
             <div
               className="h-full rounded-full bg-accent-indigo transition-[width] duration-150 motion-reduce:transition-none"
-              style={{ width: ${progressPercent}% }}
+              style={{ width: `${progressPercent}%` }}
             />
           </div>
           <input
@@ -119,7 +119,7 @@ export function ExecutionScrubber({
           />
           <div
             aria-hidden="true"
-            style={{ left: calc((100% - 24px) * ${progressPercent / 100}) }}
+            style={{ left: `calc((100% - 24px) * ${progressPercent / 100})` }}
             className="pointer-events-none absolute h-6 w-6 rounded-full border-2 border-ink bg-accent-yellow shadow-brutal-sm transition-[left] duration-150 motion-reduce:transition-none peer-focus-visible:ring-4 peer-focus-visible:ring-accent-indigo"
           />
         </div>
@@ -147,7 +147,8 @@ export function ExecutionScrubber({
               <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </Button>
             <Button
-              variant="lime"
+              variant="primary"
+              className="bg-[var(--accent-lime)] text-[var(--text-on-accent)]"
               disabled={!hasSteps || disabled}
               onClick={onTogglePlay}
               aria-label={isPlaying ? 'Pause execution' : 'Play execution'}
