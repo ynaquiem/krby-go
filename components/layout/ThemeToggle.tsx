@@ -4,7 +4,7 @@ import React, { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
 
-interface ThemeToggleProps {
+export interface ThemeToggleProps {
   collapsed?: boolean;
 }
 
@@ -18,14 +18,25 @@ export function ThemeToggle({ collapsed = false }: ThemeToggleProps) {
     () => false
   );
 
-  const baseClasses =
-    "flex min-h-[44px] min-w-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-ink bg-surface px-3 py-2 text-sm font-semibold text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo";
+  const layoutClasses = collapsed
+    ? "justify-center px-2"
+    : "justify-start gap-2.5 px-3.5";
+
+  const baseClasses = `flex min-h-[44px] min-w-[44px] w-full items-center rounded-full border-2 border-ink bg-surface py-2 font-subheading text-xs font-semibold leading-4 text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${layoutClasses}`;
 
   if (!mounted) {
     return (
       <button type="button" aria-label="Toggle color theme" className={baseClasses}>
-        <span className="h-4 w-4" aria-hidden="true" />
-        {!collapsed && <span>Theme</span>}
+        <span className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {!collapsed && (
+          <>
+            <span className="truncate">Theme</span>
+            <span
+              aria-hidden="true"
+              className="ml-auto h-2.5 w-2.5 shrink-0 rounded-sm border border-ink bg-accent-lavender"
+            />
+          </>
+        )}
       </button>
     );
   }
@@ -41,11 +52,19 @@ export function ThemeToggle({ collapsed = false }: ThemeToggleProps) {
       className={baseClasses}
     >
       {isDark ? (
-        <Sun className="h-4 w-4 shrink-0 text-accent-yellow" aria-hidden="true" />
+        <Sun className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
       ) : (
         <Moon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
       )}
-      {!collapsed && <span>{isDark ? "Light Mode" : "Dark Mode"}</span>}
+      {!collapsed && (
+        <>
+          <span className="truncate">{isDark ? "Light mode" : "Dark mode"}</span>
+          <span
+            aria-hidden="true"
+            className="ml-auto h-2.5 w-2.5 shrink-0 rounded-sm border border-ink bg-accent-lavender"
+          />
+        </>
+      )}
     </button>
   );
 }
