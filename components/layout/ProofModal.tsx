@@ -155,7 +155,7 @@ export function ProofModal({
                         {index + 1}
                       </span>
                       <div className="min-w-0 flex-1 space-y-1">
-                        <p className="font-display text-sm font-bold text-primary">{step.title}</p>
+                        <p className="font-subheading text-sm font-bold text-primary">{step.title}</p>
                         <p className="font-sans text-sm text-secondary">{step.explanation}</p>
                         {step.formula && (
                           <code className="mt-1 inline-block rounded-lg border-2 border-ink bg-surface-muted px-2.5 py-1 font-mono text-xs font-bold text-primary">

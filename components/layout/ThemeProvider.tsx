@@ -52,11 +52,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.style.colorScheme = theme;
   }, [theme]);
 
   const setTheme = (next: Theme) => {
     window.localStorage.setItem(STORAGE_KEY, next);
     document.documentElement.setAttribute("data-theme", next);
+    document.documentElement.style.colorScheme = next;
     emitChange();
   };
 
