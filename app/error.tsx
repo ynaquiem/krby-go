@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
@@ -16,7 +16,7 @@ export default function SegmentError({ error, reset }: SegmentErrorProps) {
     console.error('[DSA.LAB Segment Error]', error);
   }, [error]);
 
-  const errorCode = ERR-${error.digest ?? 'LOCAL'};
+  const errorCode = `ERR-${error.digest ?? 'LOCAL'}`;
 
   return (
     <div
@@ -30,7 +30,7 @@ export default function SegmentError({ error, reset }: SegmentErrorProps) {
           <div className="flex flex-wrap items-center gap-2">
             <Badge
               variant="coral"
-              mono
+              className="font-mono"
               icon={<AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}
             >
               {errorCode}
@@ -44,13 +44,13 @@ export default function SegmentError({ error, reset }: SegmentErrorProps) {
             </h1>
             <p className="font-sans text-sm leading-relaxed text-secondary sm:text-base">
               An unexpected error occurred while rendering this view. Your saved progress
-              remains safe—retry the connection or return to the Overview Hub.
+              remains safeâ€”retry the connection or return to the Overview Hub.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Button
-              variant="lime"
+              variant="primary"
               onClick={reset}
               leftIcon={<RotateCcw className="h-4 w-4" aria-hidden="true" />}
             >
@@ -71,3 +71,5 @@ export default function SegmentError({ error, reset }: SegmentErrorProps) {
     </div>
   );
 }
+
+

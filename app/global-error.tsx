@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect } from 'react';
 import './globals.css';
@@ -13,7 +13,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
     console.error('[DSA.LAB Global Error]', error);
   }, [error]);
 
-  const errorCode = ERR-${error.digest ?? 'LOCAL'};
+  const errorCode = `ERR-${error.digest ?? 'LOCAL'}`;
 
   return (
     <html lang="en" data-theme="light">

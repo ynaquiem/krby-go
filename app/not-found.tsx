@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import { Compass, Swords } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
@@ -12,7 +12,7 @@ export default function NotFound() {
 
         <div className="space-y-5 p-6 sm:p-8">
           <div className="flex items-center gap-2">
-            <Badge variant="yellow" mono>
+            <Badge variant="yellow" className="font-mono">
               404
             </Badge>
             <Badge variant="lavender">Null Pointer</Badge>
@@ -31,7 +31,7 @@ export default function NotFound() {
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Link href="/">
               <Button
-                variant="lime"
+                variant="primary"
                 leftIcon={<Compass className="h-4 w-4" aria-hidden="true" />}
               >
                 Overview Hub
@@ -52,3 +52,4 @@ export default function NotFound() {
     </div>
   );
 }
+
