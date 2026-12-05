@@ -49,7 +49,7 @@ export function HeroSection({
             variant="lavender"
             icon={<Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
           >
-            Interactive DSA Workbench • SCR-01
+            Interactive DSA Workbench
           </Badge>
 
           <div className="space-y-4">

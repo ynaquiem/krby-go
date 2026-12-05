@@ -150,7 +150,7 @@ export default function DashboardPage() {
       <header className="flex flex-col justify-between gap-4 rounded-3xl border-[3px] border-ink bg-surface p-5 shadow-brutal-lg md:flex-row md:items-center md:p-6">
         <div className="space-y-1.5">
           <Badge variant="lavender" icon={<Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}>
-            Learner Analytics (SCR-06)
+            Learner Analytics
           </Badge>
           <h1 className="font-display text-2xl font-extrabold tracking-tight text-primary md:text-3xl">
             Your DSA.LAB Progress

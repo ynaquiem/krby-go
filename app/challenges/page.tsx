@@ -254,8 +254,7 @@ export default function GuidedChallengeArenaPage() {
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="bg-[var(--accent-lavender)] text-on-accent">SCR-07</Badge>
-              <Badge className="inline-flex items-center gap-1 bg-[var(--accent-mint)] text-on-accent">
+              <Badge className="!inline-flex w-fit shrink-0 whitespace-nowrap items-center gap-1.5 px-3.5 py-1 bg-[var(--accent-mint)] text-on-accent">
                 <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
                 {completedCount} / {CHALLENGE_SPECS.length} Solved
               </Badge>
