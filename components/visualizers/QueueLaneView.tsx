@@ -39,13 +39,13 @@ export function QueueLaneView({ snapshot, capacity = 10, className = "" }: Queue
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="font-subheading text-base font-semibold">FIFO Lane</h3>
             <div className="flex items-center gap-2">
-              <Badge variant="default" mono>
+              <Badge variant="default" className="font-mono">
                 FRONT: {mainLane.length ? `#${mainLane[frontIndex]}` : "none"}
               </Badge>
-              <Badge variant="default" mono>
+              <Badge variant="default" className="font-mono">
                 REAR: {mainLane.length ? `#${mainLane[rearIndex]}` : "none"}
               </Badge>
-              <Badge variant={isFull ? "coral" : "default"} mono>
+              <Badge variant={isFull ? "coral" : "default"} className="font-mono">
                 {mainLane.length} / {capacity}
                 {isFull ? " FULL" : ""}
               </Badge>
@@ -108,7 +108,7 @@ export function QueueLaneView({ snapshot, capacity = 10, className = "" }: Queue
         <Card accentTop="mint" className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-subheading text-base font-semibold">Temporary Holding Lane</h3>
-            <Badge variant="default" mono>{tempLane.length}</Badge>
+            <Badge variant="default" className="font-mono">{tempLane.length}</Badge>
           </div>
           <ul aria-label="Cars waiting in the holding lane" className="flex min-h-[4.5rem] flex-wrap items-center gap-2">
             <AnimatePresence initial={false}>
@@ -129,3 +129,4 @@ export function QueueLaneView({ snapshot, capacity = 10, className = "" }: Queue
     </LayoutGroup>
   );
 }
+

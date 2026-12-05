@@ -47,7 +47,7 @@ export function StackGarageView({ snapshot, capacity = 10, className = "" }: Sta
           <Card accentTop="lavender" className="space-y-3">
             <div className="flex items-center justify-between gap-3">
               <h3 className="font-subheading text-base font-semibold">Garage (dead end)</h3>
-              <Badge variant={isFull ? "coral" : "default"} mono>
+              <Badge variant={isFull ? "coral" : "default"} className="font-mono">
                 {mainLane.length} / {capacity}
                 {isFull ? " FULL" : ""}
               </Badge>
@@ -98,7 +98,7 @@ export function StackGarageView({ snapshot, capacity = 10, className = "" }: Sta
         <Card accentTop="yellow" className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-subheading text-base font-semibold">Temporary Holding Street</h3>
-            <Badge variant="default" mono>
+            <Badge variant="default" className="font-mono">
               {tempLane.length}
             </Badge>
           </div>
@@ -127,3 +127,4 @@ export function StackGarageView({ snapshot, capacity = 10, className = "" }: Sta
     </LayoutGroup>
   );
 }
+
