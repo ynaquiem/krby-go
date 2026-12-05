@@ -6,9 +6,12 @@ import {
   Award,
   CheckCircle2,
   Lightbulb,
+  Pencil,
   RotateCcw,
   Target,
 } from 'lucide-react';
+import { Badge, type BadgeVariant } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 
 export type ChallengeStatus = 'idle' | 'in-progress' | 'success' | 'error';
 
@@ -19,6 +22,9 @@ export interface ChallengeStatusBannerProps {
   movesCount?: number;
   optimalMoves?: number;
   feedbackMessage?: string;
+  /** UI plan: shows "Playing as <name>" with an Edit name button when provided. */
+  playerName?: string;
+  onEditName?: () => void;
   onHint?: () => void;
   onResetChallenge?: () => void;
   onViewProof?: () => void;
@@ -28,35 +34,15 @@ const STATUS_STYLES: Record<
   ChallengeStatus,
   {
     label: string;
-    badgeClass: string;
+    badge: BadgeVariant;
     stripClass: string;
     icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
   }
 > = {
-  idle: {
-    label: 'Ready',
-    badgeClass: 'bg-accent-sky text-on-accent',
-    stripClass: 'bg-accent-sky',
-    icon: Target,
-  },
-  'in-progress': {
-    label: 'In Progress',
-    badgeClass: 'bg-accent-yellow text-on-accent',
-    stripClass: 'bg-accent-yellow',
-    icon: Target,
-  },
-  success: {
-    label: 'Solved',
-    badgeClass: 'bg-accent-lime text-on-accent',
-    stripClass: 'bg-accent-lime',
-    icon: CheckCircle2,
-  },
-  error: {
-    label: 'Check Constraint',
-    badgeClass: 'bg-accent-coral text-on-accent',
-    stripClass: 'bg-accent-coral',
-    icon: AlertTriangle,
-  },
+  idle: { label: 'Ready', badge: 'sky', stripClass: 'bg-accent-sky', icon: Target },
+  'in-progress': { label: 'In Progress', badge: 'yellow', stripClass: 'bg-accent-yellow', icon: Target },
+  success: { label: 'Solved', badge: 'lime', stripClass: 'bg-accent-lime', icon: CheckCircle2 },
+  error: { label: 'Check Constraint', badge: 'coral', stripClass: 'bg-accent-coral', icon: AlertTriangle },
 };
 
 export function ChallengeStatusBanner({
@@ -66,6 +52,8 @@ export function ChallengeStatusBanner({
   movesCount,
   optimalMoves,
   feedbackMessage,
+  playerName,
+  onEditName,
   onHint,
   onResetChallenge,
   onViewProof,
@@ -81,28 +69,46 @@ export function ChallengeStatusBanner({
     >
       <div className={`h-2 w-full border-b-2 border-ink ${current.stripClass}`} aria-hidden="true" />
       <div className="flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0 space-y-1.5">
+        <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-lg border-2 border-ink px-2.5 py-0.5 font-mono text-xs font-bold uppercase shadow-brutal-sm ${current.badgeClass}`}
+            <Badge
+              variant={current.badge}
+              icon={<StatusIcon className="h-3.5 w-3.5" aria-hidden={true} />}
             >
-              <StatusIcon className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
-              <span>{current.label}</span>
-            </span>
+              {current.label}
+            </Badge>
 
-            <h2 className="font-display text-base font-bold text-primary md:text-lg">
+            <h2 className="font-subheading text-base font-semibold text-primary md:text-lg">
               {challengeTitle}
             </h2>
 
             {typeof movesCount === 'number' && (
-              <span className="rounded-lg border-2 border-ink bg-surface-muted px-2.5 py-0.5 font-mono text-xs font-bold text-primary">
+              <Badge variant="muted" className="font-mono">
                 Moves: {movesCount}
                 {typeof optimalMoves === 'number' ? ` / Optimal: ${optimalMoves}` : ''}
-              </span>
+              </Badge>
             )}
           </div>
 
           <p className="font-sans text-sm text-secondary">{objective}</p>
+
+          {playerName && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium">
+                Playing as <span className="font-subheading font-semibold">{playerName}</span>
+              </span>
+              {onEditName && (
+                <Button
+                  size="sm"
+                  variant="surface"
+                  onClick={onEditName}
+                  leftIcon={<Pencil className="h-3.5 w-3.5" aria-hidden="true" />}
+                >
+                  Edit name
+                </Button>
+              )}
+            </div>
+          )}
 
           {feedbackMessage && (
             <p className="rounded-xl border-2 border-ink bg-surface-muted px-3 py-2 font-mono text-xs font-semibold text-primary">
@@ -113,36 +119,34 @@ export function ChallengeStatusBanner({
 
         <div className="flex flex-wrap items-center gap-2">
           {onHint && (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="yellow"
               onClick={onHint}
-              className="flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-ink bg-accent-yellow px-3.5 py-2 font-sans text-sm font-semibold text-on-accent shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+              leftIcon={<Lightbulb className="h-4 w-4" aria-hidden="true" />}
             >
-              <Lightbulb className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Hint</span>
-            </button>
+              Hint
+            </Button>
           )}
-
           {onViewProof && (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="primary" className="bg-[var(--accent-lime)] text-[var(--text-on-accent)]"
               onClick={onViewProof}
-              className="flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-ink bg-accent-lime px-3.5 py-2 font-sans text-sm font-bold text-on-accent shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+              leftIcon={<Award className="h-4 w-4" aria-hidden="true" />}
             >
-              <Award className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>View Proof</span>
-            </button>
+              View Proof
+            </Button>
           )}
-
           {onResetChallenge && (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="surface"
               onClick={onResetChallenge}
-              className="flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-ink bg-surface px-3.5 py-2 font-sans text-sm font-semibold text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+              leftIcon={<RotateCcw className="h-4 w-4" aria-hidden="true" />}
             >
-              <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Reset</span>
-            </button>
+              Reset
+            </Button>
           )}
         </div>
       </div>

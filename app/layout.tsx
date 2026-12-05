@@ -1,20 +1,28 @@
 import type { Metadata } from "next";
 import {
+  Inter,
   JetBrains_Mono,
-  Plus_Jakarta_Sans,
-  Space_Grotesk,
+  Lexend_Mega,
+  Outfit,
 } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { MotionRoot } from "@/components/layout/MotionRoot";
 import { AppShell } from "@/components/layout/Sidebar";
 
-const spaceGrotesk = Space_Grotesk({
+
+const lexendMega = Lexend_Mega({
   subsets: ["latin"],
+  weight: ["700"],
   variable: "--font-display",
 });
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const outfit = Outfit({
+  subsets: ["latin"],
+  variable: "--font-subheading",
+});
+
+const inter = Inter({
   subsets: ["latin"],
   variable: "--font-sans",
 });
@@ -39,9 +47,9 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${spaceGrotesk.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+      className={`${lexendMega.variable} ${outfit.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="bg-canvas text-primary antialiased">
+      <body className="bg-backdrop font-sans text-primary antialiased">
         <ThemeProvider>
           <MotionRoot>
             <AppShell>{children}</AppShell>
