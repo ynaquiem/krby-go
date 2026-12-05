@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useId } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
@@ -40,10 +40,10 @@ export function QueueLaneView({ snapshot, capacity = 10, className = "" }: Queue
             <h3 className="font-subheading text-base font-semibold">FIFO Lane</h3>
             <div className="flex items-center gap-2">
               <Badge variant="default" mono>
-                FRONT: {mainLane.length ? #${mainLane[frontIndex]} : "none"}
+                FRONT: {mainLane.length ? `#${mainLane[frontIndex]}` : "none"}
               </Badge>
               <Badge variant="default" mono>
-                REAR: {mainLane.length ? #${mainLane[rearIndex]} : "none"}
+                REAR: {mainLane.length ? `#${mainLane[rearIndex]}` : "none"}
               </Badge>
               <Badge variant={isFull ? "coral" : "default"} mono>
                 {mainLane.length} / {capacity}
@@ -60,7 +60,7 @@ export function QueueLaneView({ snapshot, capacity = 10, className = "" }: Queue
             className="overflow-x-auto rounded-2xl pb-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
           >
             <motion.div
-              key={rejected ? reject-${log?.step} : "ok"}
+              key={rejected ? `reject-${log?.step}` : "ok"}
               animate={rejected && !reduce ? { x: [0, -8, 8, -6, 6, 0] } : { x: 0 }}
               transition={{ duration: 0.4 }}
               className="min-w-[44rem]"
@@ -76,7 +76,7 @@ export function QueueLaneView({ snapshot, capacity = 10, className = "" }: Queue
                   return (
                     <li
                       key={slot}
-                      aria-label={carId === undefined ? Slot ${slot + 1}, empty : `Slot ${slot + 1}, car ${carId}${slot === frontIndex ? ", front" : ""}${slot === rearIndex ? ", rear" : ""}`}
+                      aria-label={carId === undefined ? `Slot ${slot + 1}, empty` : `Slot ${slot + 1}, car ${carId}${slot === frontIndex ? ", front" : ""}${slot === rearIndex ? ", rear" : ""}`}
                       className="flex-1"
                     >
                       <div className="h-16 rounded-xl border-2 border-dashed border-ink/60 bg-surface-muted/60 p-0.5">

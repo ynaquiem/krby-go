@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useId } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
@@ -40,7 +40,7 @@ export function StackGarageView({ snapshot, capacity = 10, className = "" }: Sta
         </p>
 
         <motion.div
-          key={rejected ? reject-${log?.step} : "ok"}
+          key={rejected ? `reject-${log?.step}` : "ok"}
           animate={rejected && !reduce ? { x: [0, -8, 8, -6, 6, 0] } : { x: 0 }}
           transition={{ duration: 0.4 }}
         >
@@ -55,7 +55,7 @@ export function StackGarageView({ snapshot, capacity = 10, className = "" }: Sta
 
             <p className="flex items-center justify-between rounded-full border-2 border-dashed border-ink px-3 py-1 text-xs font-semibold text-secondary">
               <span>Street entrance</span>
-              <span aria-hidden="true">↓ cars enter and leave here</span>
+              <span aria-hidden="true">â†“ cars enter and leave here</span>
             </p>
 
             <ol aria-label="Garage slots, street end first" className="space-y-1.5">
@@ -64,7 +64,7 @@ export function StackGarageView({ snapshot, capacity = 10, className = "" }: Sta
                 return (
                   <li
                     key={slot}
-                    aria-label={carId === undefined ? Slot ${slot + 1}, empty : `Slot ${slot + 1}, car ${carId}`}
+                    aria-label={carId === undefined ? `Slot ${slot + 1}, empty` : `Slot ${slot + 1}, car ${carId}`}
                     className="flex h-12 items-center gap-2"
                   >
                     <span aria-hidden="true" className="w-6 shrink-0 text-right font-mono text-xs text-secondary">

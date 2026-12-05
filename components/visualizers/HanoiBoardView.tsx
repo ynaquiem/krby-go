@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useId, useRef, useState } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
@@ -78,7 +78,7 @@ export function HanoiBoardView({
       setAnnounce(message);
     } else {
       setNotice(null);
-      setAnnounce(Moved the top disk from Peg ${from} to Peg ${to}.);
+      setAnnounce(`Moved the top disk from Peg ${from} to Peg ${to}.`);
     }
   };
 
@@ -86,13 +86,13 @@ export function HanoiBoardView({
     if (!interactive || suppressClick.current) return;
     if (selected === null) {
       if (rods[rod].length === 0) {
-        const message = Peg ${rod} has no disks to move.;
+        const message = `Peg ${rod} has no disks to move.`;
         setNotice({ message, to: null, key: ++noticeCount.current });
         setAnnounce(message);
         return;
       }
       setSelected(rod);
-      setAnnounce(Picked up disk ${rods[rod][rods[rod].length - 1]} from Peg ${rod}. Choose a destination peg.);
+      setAnnounce(`Picked up disk ${rods[rod][rods[rod].length - 1]} from Peg ${rod}. Choose a destination peg.`);
       return;
     }
     const from = selected;
@@ -137,7 +137,7 @@ export function HanoiBoardView({
             interactive && (
               <p className="px-1 py-2.5 text-sm text-secondary">
                 {selected
-                  ? Disk lifted from Peg ${selected}. Choose where to drop it.
+                  ? `Disk lifted from Peg ${selected}. Choose where to drop it.`
                   : "Click a peg, then a destination, or drag the top disk."}
               </p>
             )
@@ -145,7 +145,7 @@ export function HanoiBoardView({
         </div>
 
         <motion.div
-          key={notice ? shake-${notice.key} : "calm"}
+          key={notice ? `shake-${notice.key}` : "calm"}
           animate={notice && !reduce ? { x: [0, -8, 8, -6, 6, 0] } : { x: 0 }}
           transition={{ duration: 0.4 }}
           className="grid grid-cols-3 gap-2 sm:gap-4"
@@ -171,7 +171,7 @@ export function HanoiBoardView({
                 disabled={!interactive}
                 aria-pressed={interactive ? isSource : undefined}
                 aria-label={`Peg ${rod}, ${PEG_ROLE[rod]}. ${
-                  disks.length === 0 ? "Empty." : ${disks.length} disks, top disk ${top}.
+                  disks.length === 0 ? "Empty." : `${disks.length} disks, top disk ${top}.`
                 } ${state}`.trim()}
                 onClick={() => handlePeg(rod)}
                 style={{ height: pegHeight }}
@@ -209,7 +209,7 @@ export function HanoiBoardView({
                         onDragEnd={(_, info) => handleDragEnd(rod, info.point)}
                         animate={{ y: lifted ? -14 : 0 }}
                         transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
-                        style={{ width: ${30 + (size / diskCount) * 62}%, height: diskH }}
+                        style={{ width: `${30 + (size / diskCount) * 62}%`, height: diskH }}
                         className={`flex items-center justify-center rounded-full border-2 border-ink font-mono text-xs font-bold text-on-accent shadow-brutal-sm ${
                           DISK_COLORS[(size - 1) % DISK_COLORS.length]
                         } ${lifted ? "ring-4 ring-accent-indigo" : ""} ${interactive && isTop ? "cursor-grab active:cursor-grabbing" : ""}`}
@@ -227,3 +227,4 @@ export function HanoiBoardView({
     </LayoutGroup>
   );
 }
+
