@@ -1,11 +1,11 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { ArrowUpRight, CheckCircle2, Circle, Play, Sparkles, Target } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import type { CaseStudySlug, ChallengeSpec } from "@/types/dsa.types";
+export type CaseStudySlug = "stack-parking" | "queue-parking" | "binary-tree" | "bst" | "hanoi"; export interface ChallengeSpec { id: string; caseStudy: CaseStudySlug; difficulty: "Beginner" | "Intermediate" | "Advanced"; title: string; prompt: string; targetSummary: string; xpReward: number; }
 
 export interface ChallengeCardProps {
   challenge: ChallengeSpec;
@@ -16,24 +16,48 @@ export interface ChallengeCardProps {
 
 const CASE_STUDY_META: Record<
   CaseStudySlug,
-  { label: string; badgeVariant: "yellow" | "mint" | "pink" | "lavender" }
-= {
+  { label: string; badgeClass: string }
+> = {
 
-  "stack-parking": { label: "Stack Parking", badgeVariant: "yellow" },
-  "queue-parking": { label: "Queue Parking", badgeVariant: "mint" },
-  "binary-tree": { label: "Binary Tree", badgeVariant: "pink" },
-  bst: { label: "Search Tree (BST)", badgeVariant: "lavender" },
-  hanoi: { label: "Towers of Hanoi", badgeVariant: "pink" },
+  "stack-parking": {
+    label: "Stack Parking",
+    badgeClass: "bg-[var(--accent-yellow)] text-on-accent",
+  },
+  "queue-parking": {
+    label: "Queue Parking",
+    badgeClass: "bg-[var(--accent-mint)] text-on-accent",
+  },
+  "binary-tree": {
+    label: "Binary Tree",
+    badgeClass: "bg-[var(--accent-coral)] text-on-accent",
+  },
+  bst: {
+    label: "Search Tree (BST)",
+    badgeClass: "bg-[var(--accent-lavender)] text-on-accent",
+  },
+  hanoi: {
+    label: "Towers of Hanoi",
+    badgeClass: "bg-[var(--accent-coral)] text-on-accent",
+  },
 };
 
 const DIFFICULTY_STYLE: Record<
   ChallengeSpec["difficulty"],
-  { variant: "mint" | "yellow" | "pink"; accent: "mint" | "yellow" | "lavender" }
-= {
+  { badgeClass: string; accent: "mint" | "yellow" | "lavender" }
+> = {
 
-  Beginner: { variant: "mint", accent: "mint" },
-  Intermediate: { variant: "yellow", accent: "yellow" },
-  Advanced: { variant: "pink", accent: "lavender" },
+  Beginner: {
+    badgeClass: "bg-[var(--accent-mint)] text-on-accent",
+    accent: "mint",
+  },
+  Intermediate: {
+    badgeClass: "bg-[var(--accent-yellow)] text-on-accent",
+    accent: "yellow",
+  },
+  Advanced: {
+    badgeClass: "bg-[var(--accent-coral)] text-on-accent",
+    accent: "lavender",
+  },
 };
 
 export function ChallengeCard({
@@ -44,9 +68,7 @@ export function ChallengeCard({
 }: ChallengeCardProps) {
   const studyMeta = CASE_STUDY_META[challenge.caseStudy];
   const diffStyle = DIFFICULTY_STYLE[challenge.difficulty];
-  const launchHref = `/case-studies/${challenge.caseStudy}?mode=challenge&challenge=${encodeURIComponent(
-    challenge.id
-  )}`;
+  const launchHref = `/case-studies/${challenge.caseStudy}?mode=challenge&challenge=${encodeURIComponent(challenge.id)}`;
 
   return (
     <Card
@@ -56,15 +78,15 @@ export function ChallengeCard({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="default" mono>
+            <Badge variant="default" className="font-mono">
               #{String(challengeNumber).padStart(2, "0")}
             </Badge>
-            <Badge variant={diffStyle.variant}>{challenge.difficulty}</Badge>
-            <Badge variant={studyMeta.badgeVariant}>{studyMeta.label}</Badge>
+            <Badge className={diffStyle.badgeClass}>{challenge.difficulty}</Badge>
+            <Badge className={studyMeta.badgeClass}>{studyMeta.label}</Badge>
           </div>
 
           {completed ? (
-            <Badge variant="mint" className="inline-flex items-center gap-1">
+            <Badge className="inline-flex items-center gap-1 bg-[var(--accent-mint)] text-on-accent">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               Completed
             </Badge>
@@ -107,7 +129,7 @@ export function ChallengeCard({
 
         <Link href={launchHref} className="block">
           <Button
-            variant={completed ? "surface" : "lime"}
+            variant={completed ? "secondary" : "primary"}
             className="min-h-[44px] w-full justify-center gap-2"
           >
             <Play className="h-4 w-4" aria-hidden="true" />
@@ -118,3 +140,6 @@ export function ChallengeCard({
     </Card>
   );
 }
+
+
+

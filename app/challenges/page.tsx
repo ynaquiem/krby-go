@@ -1,15 +1,11 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { Binary, Car, Disc3, GitFork, Layers, Route, Trophy } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { ChallengeCard } from "@/components/ui/ChallengeCard";
-import { Chip } from "@/components/ui/Chip";
-import { ProgressBar } from "@/components/ui/ProgressBar";
-import { SearchBar } from "@/components/ui/SearchBar";
-import { SectionHeader } from "@/components/ui/SectionHeader";
-import type { CaseStudySlug, ChallengeSpec } from "@/types/dsa.types";
+import type { CaseStudySlug, ChallengeSpec } from "@/components/ui/ChallengeCard";
 
 const CHALLENGE_SPECS: ChallengeSpec[] = [
   // Stack Parking (3)
@@ -209,7 +205,6 @@ export default function GuidedChallengeArenaPage() {
   const [selectedTopic, setSelectedTopic] = useState<TopicFilter>("all");
   const [groupBy, setGroupBy] = useState<GroupMode>("difficulty");
 
-  // Wire to learner progress / leaderboard state when connected
   const completedMap: Record<string, { movesUsed?: number | null }> = {};
   const completedCount = Object.keys(completedMap).length;
   const completionPercent = Math.round((completedCount / CHALLENGE_SPECS.length) * 100);
@@ -241,7 +236,7 @@ export default function GuidedChallengeArenaPage() {
     if (groupBy === "difficulty") {
       return DIFFICULTY_ORDER.map((diff) => ({
         key: diff,
-        title: ${diff} Tier,
+        title: `${diff} Tier`,
         items: filteredChallenges.filter(({ spec }) => spec.difficulty === diff),
       })).filter((group) => group.items.length > 0);
     }
@@ -259,8 +254,8 @@ export default function GuidedChallengeArenaPage() {
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="lavender">SCR-07</Badge>
-              <Badge variant="mint" className="inline-flex items-center gap-1">
+              <Badge className="bg-[var(--accent-lavender)] text-on-accent">SCR-07</Badge>
+              <Badge className="inline-flex items-center gap-1 bg-[var(--accent-mint)] text-on-accent">
                 <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
                 {completedCount} / {CHALLENGE_SPECS.length} Solved
               </Badge>
@@ -306,30 +301,14 @@ export default function GuidedChallengeArenaPage() {
           </div>
         </div>
 
-        <ProgressBar
-          value={completionPercent}
-          accent="indigo"
-          label={`${completedCount} of ${CHALLENGE_SPECS.length} challenges completed`}
-        />
+        <div className="space-y-2"><div className="flex justify-between font-mono text-xs font-semibold text-primary"><span>{completedCount} of {CHALLENGE_SPECS.length} challenges completed</span><span>{completionPercent}%</span></div><div className="h-3 w-full overflow-hidden rounded-full border-2 border-ink bg-surface-muted"><div className="h-full bg-[var(--accent-lavender)] transition-all" style={{ width: `${completionPercent}%` }} /></div></div>
       </Card>
 
       <div className="space-y-4">
-        <SearchBar
-          label="Filter challenges by title, prompt, or difficulty"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
+        <label className="block space-y-1.5"><span className="font-subheading text-xs font-semibold text-secondary">Filter challenges by title, prompt, or difficulty</span><input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search challenges..." className="min-h-[44px] w-full rounded-xl border-2 border-ink bg-surface px-4 py-2 text-sm text-primary shadow-[3px_3px_0px_var(--ink)] focus:outline-none" /></label>
         <div className="flex flex-wrap gap-2.5" role="group" aria-label="Filter by case study">
           {TOPIC_CHIPS.map((chip) => (
-            <Chip
-              key={chip.slug}
-              accent={chip.accent}
-              icon={chip.icon}
-              selected={selectedTopic === chip.slug}
-              onClick={() => setSelectedTopic(chip.slug)}
-            >
-              {chip.label}
-            </Chip>
+            <button key={chip.slug} type="button" aria-pressed={selectedTopic === chip.slug} onClick={() => setSelectedTopic(chip.slug)} className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-ink px-4 py-1.5 font-subheading text-xs font-semibold transition-all `}>{chip.icon}{chip.label}</button>
           ))}
         </div>
       </div>
@@ -356,8 +335,8 @@ export default function GuidedChallengeArenaPage() {
                 aria-label={section.title}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <SectionHeader title={section.title} />
-                  <Badge variant="default" mono>
+                  <h2 className="font-display text-2xl text-primary">{section.title}</h2>
+                  <Badge variant="default" className="font-mono">
                     {sectionSolved} / {section.items.length} cleared
                   </Badge>
                 </div>
@@ -384,3 +363,8 @@ export default function GuidedChallengeArenaPage() {
     </div>
   );
 }
+
+
+
+
+
