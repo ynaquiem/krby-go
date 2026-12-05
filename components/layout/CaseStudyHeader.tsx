@@ -1,9 +1,9 @@
-'use client';
+﻿'use client';
 
 import React, { useId } from 'react';
+import Link from 'next/link';
 import { motion } from 'motion/react';
-import { BookOpen, Compass, Keyboard, Target } from 'lucide-react';
-import { Badge } from '@/components/ui/Badge';
+import { ArrowLeft, BookOpen, Compass, Keyboard, Target } from 'lucide-react';
 
 export type CaseStudyMode = 'explore' | 'challenge' | 'theory';
 
@@ -22,9 +22,9 @@ const MODE_OPTIONS: {
   label: string;
   icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
 }[] = [
-  { id: 'explore', label: 'Explore', icon: Compass },
-  { id: 'challenge', label: 'Guided Challenge', icon: Target },
-  { id: 'theory', label: 'Theory', icon: BookOpen },
+  { id: 'explore', label: 'Visualizer', icon: Compass },
+  { id: 'challenge', label: 'Challenge', icon: Target },
+  { id: 'theory', label: 'Theory & Proof', icon: BookOpen },
 ];
 
 export function CaseStudyHeader({
@@ -39,66 +39,81 @@ export function CaseStudyHeader({
   const pillId = useId();
 
   return (
-    <header className="rounded-2xl border-[3px] border-ink bg-surface p-4 text-primary shadow-brutal-md md:p-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0 space-y-1">
-          {badge && <Badge variant="lavender">{badge}</Badge>}
-          <h1 className="font-display text-2xl text-primary md:text-3xl">
-            {title}
-          </h1>
-          {subtitle && (
-            <p className="font-sans text-sm text-secondary md:text-base">{subtitle}</p>
-          )}
-        </div>
+    <header className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 font-subheading text-xs font-bold text-primary transition hover:text-accent-indigo focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Back to Overview</span>
+        </Link>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div
-            role="tablist"
-            aria-label="Case study mode"
-            className="inline-flex flex-wrap gap-1.5 rounded-full border-2 border-ink bg-surface-muted p-1.5"
-          >
-            {MODE_OPTIONS.map(({ id, label, icon: Icon }) => {
-              const isActive = mode === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => onModeChange(id)}
-                  className={`relative flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 font-subheading text-sm font-semibold text-primary transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
-                    isActive ? '' : 'hover:bg-surface/70'
-                  }`}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId={`mode-pill-${pillId}`}
-                      transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                      className="absolute inset-0 rounded-full border-2 border-ink bg-surface shadow-brutal-sm"
-                    />
-                  )}
-                  <Icon className="relative z-10 h-4 w-4 shrink-0" aria-hidden={true} />
-                  <span className="relative z-10">{label}</span>
-                </button>
-              );
-            })}
-          </div>
-
+        <div className="flex flex-wrap items-center gap-2">
           {onOpenShortcuts && (
             <button
               type="button"
               onClick={onOpenShortcuts}
               aria-label="Open keyboard shortcuts"
               title="Keyboard shortcuts (?)"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full border-2 border-ink bg-surface px-4 py-2 font-subheading text-sm font-semibold text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border-2 border-ink bg-surface px-3.5 py-1.5 font-subheading text-xs font-semibold text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
             >
-              <Keyboard className="h-4 w-4 shrink-0" aria-hidden={true} />
-              <span className="hidden sm:inline">Shortcuts</span>
+              <Keyboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Shortcuts</span>
             </button>
           )}
-
           {rightSlot}
         </div>
+      </div>
+
+      {/* Eyebrow, Title & Description */}
+      <div className="space-y-1">
+        {badge && (
+          <span className="block font-mono text-[10px] font-bold tracking-[1.7px] text-accent-indigo uppercase">
+            {badge}
+          </span>
+        )}
+        <h1 className="font-display text-3xl font-bold tracking-tight text-primary md:text-4xl">
+          {title}
+        </h1>
+        {subtitle && (
+          <p className="max-w-2xl font-sans text-xs leading-relaxed text-secondary md:text-sm">
+            {subtitle}
+          </p>
+        )}
+      </div>
+
+      {/* 3-Tab Mode Pill Bar */}
+      <div
+        role="tablist"
+        aria-label="Case study mode"
+        className="flex w-full gap-1.5 rounded-full border-2 border-ink bg-surface-muted p-1"
+      >
+        {MODE_OPTIONS.map(({ id, label, icon: Icon }) => {
+          const isActive = mode === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onModeChange(id)}
+              className={`relative flex min-h-[38px] flex-1 items-center justify-center gap-2 rounded-full px-3 py-1.5 font-subheading text-xs font-semibold text-primary transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
+                isActive ? '' : 'hover:bg-surface/60'
+              }`}
+            >
+              {isActive && (
+                <motion.span
+                  layoutId={`mode-pill-${pillId}`}
+                  transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                  className="absolute inset-0 rounded-full border-[1.5px] border-ink bg-surface shadow-brutal-sm"
+                />
+              )}
+              <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+              <span className="relative z-10">{label}</span>
+            </button>
+          );
+        })}
       </div>
     </header>
   );
