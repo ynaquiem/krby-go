@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect, useId, useRef } from 'react';
 import { Keyboard, X } from 'lucide-react';
@@ -26,8 +26,8 @@ const DEFAULT_SHORTCUT_GROUPS: ShortcutGroup[] = [
     category: 'Execution Timeline',
     items: [
       { keys: ['Space'], description: 'Play or pause trace playback' },
-      { keys: ['â†'], description: 'Step backward one operation' },
-      { keys: ['â†’'], description: 'Step forward one operation' },
+      { keys: ['\u2190'], description: 'Step backward one operation' },
+      { keys: ['\u2192'], description: 'Step forward one operation' },
       { keys: ['Home'], description: 'Jump to initial state' },
       { keys: ['End'], description: 'Jump to final trace step' },
       { keys: ['R'], description: 'Reset current execution trace' },

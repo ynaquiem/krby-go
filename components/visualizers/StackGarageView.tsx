@@ -55,7 +55,7 @@ export function StackGarageView({ snapshot, capacity = 10, className = "" }: Sta
 
             <p className="flex items-center justify-between rounded-full border-2 border-dashed border-ink px-3 py-1 text-xs font-semibold text-secondary">
               <span>Street entrance</span>
-              <span aria-hidden="true">â†“ cars enter and leave here</span>
+              <span aria-hidden="true">↓ cars enter and leave here</span>
             </p>
 
             <ol aria-label="Garage slots, street end first" className="space-y-1.5">
@@ -127,4 +127,5 @@ export function StackGarageView({ snapshot, capacity = 10, className = "" }: Sta
     </LayoutGroup>
   );
 }
+
 

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
@@ -187,7 +187,7 @@ export function Sidebar({
         {/* Unified Navigation Links */}
         <nav
           aria-label="Sidebar Navigation"
-          className="flex flex-1 flex-col gap-1.5 overflow-y-auto"
+          className="flex flex-1 flex-col gap-1.5 overflow-y-auto pb-1 pr-1"
         >
           {NAV_LINKS.map(({ label, href, icon: Icon }) => {
             const isActive = pathname === href;

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * TreeCanvasView: interactive SVG renderer for Binary Trees, expression ASTs and BSTs.
@@ -557,7 +557,7 @@ export function TreeCanvasView({
         role="group"
         aria-label="Tree canvas. Drag to pan. Press plus or minus to zoom, zero to reset. Arrow keys pan while zoomed in."
         onKeyDown={onKeyDown}
-        className="overflow-hidden rounded-2xl border-2 border-ink bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+        className="overflow-hidden rounded-2xl bg-transparent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
       >
         <svg
           ref={svgRef}
