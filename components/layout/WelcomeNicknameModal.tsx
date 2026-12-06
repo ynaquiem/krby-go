@@ -234,7 +234,7 @@ export function WelcomeNicknameModal() {
                 {previewName}
               </p>
               <p className="font-mono text-xs text-secondary">
-                Deterministic badge • Seed #{draftSeed.slice(0, 6)}
+                Deterministic badge \u2022 Seed #{draftSeed.slice(0, 6)}
               </p>
             </div>
           </div>

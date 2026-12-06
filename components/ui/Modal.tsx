@@ -137,9 +137,9 @@ export function Modal({
           tabIndex={-1}
           className="flex max-h-[85vh] flex-col overflow-hidden rounded-2xl border-[3px] border-ink bg-surface shadow-brutal-lg focus:outline-none"
         >
-          <div className="flex items-start justify-between gap-4 border-b-[3px] border-ink bg-accent-lavender p-4 text-on-accent">
+          <div className={`flex justify-between gap-4 border-b-[3px] border-ink bg-accent-lavender p-4 text-on-accent ${subtitle ? 'items-start' : 'items-center'}`}>
             <div className="min-w-0">
-              <h2 id={titleId} className="font-display text-xl font-bold">
+              <h2 id={titleId} className="font-display text-xl font-bold leading-tight">
                 {title}
               </h2>
               {subtitle && (
