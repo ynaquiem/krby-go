@@ -1,19 +1,18 @@
-/**
- * REMINDER NOTE:
- * - The full modular layout requires `@/hooks/useSimulationPlayer`, `@/hooks/useLearnerProgress`,
- *   `CaseStudyWorkbench`, `HanoiBoardView`, `HanoiVictoryModal`, `HanoiTheoryModal`, and `ExecutionScrubber`.
- * - Keep this self-contained `app/case-studies/hanoi/page.tsx` so you don't have to create 9 extra files
- *   or conflict with Tricia's merged `<Toast />` and `<Modal />` primitives.
- * - Includes `?challengeId=` and `?disks=` URL query param support out of the box!
- */
-'use client';
+﻿'use client';
 
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Card } from '@/components/ui/Card';
+import { CaseStudyHeader, type CaseStudyMode } from '@/components/layout/CaseStudyHeader';
+import {
+  CaseStudyWorkbench,
+  type TheoryViewConfig,
+} from '@/components/workbench/CaseStudyWorkbench';
+import { HanoiBoardView } from '@/components/visualizers/HanoiBoardView';
+import { HanoiVictoryModal } from '@/components/visualizers/HanoiVictoryModal';
+import { MemoryInspectorCard } from '@/components/ui/MemoryInspectorCard';
+import { AlgorithmTracerCard } from '@/components/ui/AlgorithmTracerCard';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Modal } from '@/components/ui/Modal';
 import { Toast } from '@/components/ui/Toast';
 import {
   TowersOfHanoiGame,
@@ -21,6 +20,7 @@ import {
   MAX_HANOI_DISKS,
   HANOI_TRACER_LINES,
 } from '@/core/dsa/towersOfHanoi';
+import { ALGORITHM_THEORY } from '@/core/dsa/presetsAndTheory';
 import { verifyChallenge, getChallengesByCaseStudy } from '@/core/dsa/challengeGrader';
 import {
   publishChallengeScore,
@@ -28,23 +28,17 @@ import {
   type QueuedChallengeScorePayload,
 } from '@/lib/submitChallengeScore';
 import { fetchWithClientId } from '@/lib/apiClient';
-import type { HanoiMove, HanoiRodId } from '@/core/types/dsa.types';
+import { openNicknameModal, readStoredProfile } from '@/components/layout/WelcomeNicknameModal';
+import type { HanoiMove, HanoiRodId, MemoryFrame } from '@/core/types/dsa.types';
 
-const RODS: HanoiRodId[] = ['A', 'B', 'C'];
 const OFFLINE_QUEUE_KEY = 'dsa_hanoi_offline_challenge_queue';
-
-const DISK_COLORS = [
-  'bg-accent-lime',
-  'bg-accent-sky',
-  'bg-accent-yellow',
-  'bg-accent-lavender',
-  'bg-accent-mint',
-  'bg-accent-coral',
-  'bg-accent-indigo text-white',
-];
 
 function getOrCreateProfile(): { clientId: string; playerName: string } {
   if (typeof window === 'undefined') return { clientId: 'server', playerName: 'Guest Engineer' };
+  const stored = readStoredProfile();
+  if (stored?.clientId && stored?.playerName) {
+    return { clientId: stored.clientId, playerName: stored.playerName };
+  }
   let clientId = localStorage.getItem('dsa_client_id');
   if (!clientId) {
     clientId = `client_${crypto.randomUUID()}`;
@@ -54,10 +48,18 @@ function getOrCreateProfile(): { clientId: string; playerName: string } {
   return { clientId, playerName };
 }
 
+function resolveChallengeId(raw: string | null): string {
+  if (!raw) return 'hanoi-beginner-1';
+  if (raw === 'hanoi-01') return 'hanoi-beginner-1';
+  if (raw === 'hanoi-02') return 'hanoi-intermediate-1';
+  if (raw === 'hanoi-03') return 'hanoi-boss-1';
+  return raw;
+}
+
 function resolveInitialDiskCount(challengeParam: string | null, disksParam: string | null): number {
-  if (challengeParam === 'hanoi-beginner-1') return 3;
-  if (challengeParam === 'hanoi-intermediate-1') return 4;
-  if (challengeParam === 'hanoi-boss-1') return 5;
+  if (challengeParam === 'hanoi-beginner-1' || challengeParam === 'hanoi-01') return 3;
+  if (challengeParam === 'hanoi-intermediate-1' || challengeParam === 'hanoi-02') return 4;
+  if (challengeParam === 'hanoi-boss-1' || challengeParam === 'hanoi-03') return 5;
   const parsed = Number(disksParam);
   if (Number.isInteger(parsed) && parsed >= MIN_HANOI_DISKS && parsed <= MAX_HANOI_DISKS) {
     return parsed;
@@ -67,58 +69,60 @@ function resolveInitialDiskCount(challengeParam: string | null, disksParam: stri
 
 function HanoiWorkbenchContent() {
   const searchParams = useSearchParams();
+  const rawChallenge = searchParams.get('challengeId') ?? searchParams.get('challenge');
   const initialDiskCount = useMemo(
-    () => resolveInitialDiskCount(searchParams.get('challengeId'), searchParams.get('disks')),
-    [searchParams]
+    () => resolveInitialDiskCount(rawChallenge, searchParams.get('disks')),
+    [rawChallenge, searchParams]
+  );
+  const initialHeaderMode: CaseStudyMode =
+    searchParams.get('mode') === 'challenge' ? 'challenge' : 'explore';
+
+  const hanoiChallenges = useMemo(() => getChallengesByCaseStudy('hanoi'), []);
+  const [selectedChallengeId, setSelectedChallengeId] = useState<string>(() =>
+    resolveChallengeId(rawChallenge)
   );
 
+  const [headerMode, setHeaderMode] = useState<CaseStudyMode>(initialHeaderMode);
   const [diskCount, setDiskCount] = useState<number>(initialDiskCount);
-  const [mode, setMode] = useState<'play' | 'trace'>('play');
-  const [playerName, setPlayerName] = useState<string>('Guest Engineer');
-  const [clientId, setClientId] = useState<string>('');
+  const [simMode, setSimMode] = useState<'play' | 'trace'>('play');
+  const [playerName, setPlayerName] = useState<string>(() => getOrCreateProfile().playerName);
+  const [clientId, setClientId] = useState<string>(() => getOrCreateProfile().clientId);
 
   const gameRef = useRef<TowersOfHanoiGame>(new TowersOfHanoiGame(initialDiskCount));
   const [rods, setRods] = useState<Record<HanoiRodId, number[]>>(() =>
     new TowersOfHanoiGame(initialDiskCount).getRods()
   );
   const [movesUsed, setMovesUsed] = useState<number>(0);
-  const [selectedRod, setSelectedRod] = useState<HanoiRodId | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
   const [solvedModalOpen, setSolvedModalOpen] = useState<boolean>(false);
   const [lastResultBanner, setLastResultBanner] = useState<string | null>(null);
+  const [challengeResult, setChallengeResult] = useState<{
+    passed: boolean;
+    message: string;
+  } | null>(null);
 
   const [traceSteps, setTraceSteps] = useState<HanoiMove[]>(() =>
     initialDiskCount <= 5 ? TowersOfHanoiGame.generateOptimalSolution(initialDiskCount) : []
   );
   const [traceIdx, setTraceIdx] = useState<number>(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(false);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
-
-  const hanoiChallenges = useMemo(() => getChallengesByCaseStudy('hanoi'), []);
-  const activeChallenge = useMemo(
-    () =>
-      hanoiChallenges.find(
-        (c) =>
-          (c.id === 'hanoi-beginner-1' && diskCount === 3) ||
-          (c.id === 'hanoi-intermediate-1' && diskCount === 4) ||
-          (c.id === 'hanoi-boss-1' && diskCount === 5)
-      ),
-    [hanoiChallenges, diskCount]
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(
+    null
   );
 
-  // Hydrate profile & flush offline queue asynchronously
+  const activeChallenge = useMemo(
+    () => hanoiChallenges.find((c) => c.id === selectedChallengeId) ?? hanoiChallenges[0],
+    [hanoiChallenges, selectedChallengeId]
+  );
+
+  // Flush offline queue on mount
   useEffect(() => {
     let active = true;
-    const hydrateAndSync = async () => {
-      const profile = getOrCreateProfile();
-      if (!active) return;
-      setClientId(profile.clientId);
-      setPlayerName(profile.playerName);
-
+    const flushQueue = async () => {
       const rawQueue = localStorage.getItem(OFFLINE_QUEUE_KEY);
       if (!rawQueue) return;
-
       try {
         const items: QueuedChallengeScorePayload[] = JSON.parse(rawQueue);
         if (items.length === 0) return;
@@ -137,8 +141,7 @@ function HanoiWorkbenchContent() {
         localStorage.removeItem(OFFLINE_QUEUE_KEY);
       }
     };
-
-    void hydrateAndSync();
+    void flushQueue();
     return () => {
       active = false;
     };
@@ -146,14 +149,15 @@ function HanoiWorkbenchContent() {
 
   // Elapsed timer during interactive play
   useEffect(() => {
-    if (!timerRunning || mode !== 'play') return;
+    if (!timerRunning || simMode !== 'play') return;
     const id = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
     return () => clearInterval(id);
-  }, [timerRunning, mode]);
+  }, [timerRunning, simMode]);
 
   // Auto-playback timer during trace mode
   useEffect(() => {
-    if (!isAutoPlaying || mode !== 'trace') return;
+    if (!isAutoPlaying || simMode !== 'trace') return;
+    const intervalMs = Math.max(150, Math.round(650 / playbackSpeed));
     const id = setInterval(() => {
       setTraceIdx((prev) => {
         if (prev >= traceSteps.length - 1) {
@@ -162,9 +166,9 @@ function HanoiWorkbenchContent() {
         }
         return prev + 1;
       });
-    }, 650);
+    }, intervalMs);
     return () => clearInterval(id);
-  }, [isAutoPlaying, mode, traceSteps.length]);
+  }, [isAutoPlaying, simMode, traceSteps.length, playbackSpeed]);
 
   const resetPuzzle = useCallback((nextDiskCount: number) => {
     const g = new TowersOfHanoiGame(nextDiskCount);
@@ -172,32 +176,71 @@ function HanoiWorkbenchContent() {
     setDiskCount(nextDiskCount);
     setRods(g.getRods());
     setMovesUsed(0);
-    setSelectedRod(null);
     setElapsedSeconds(0);
     setTimerRunning(false);
     setIsAutoPlaying(false);
     setTraceIdx(0);
     setLastResultBanner(null);
+    setChallengeResult(null);
 
     if (nextDiskCount <= 5) {
       setTraceSteps(TowersOfHanoiGame.generateOptimalSolution(nextDiskCount));
     } else {
       setTraceSteps([]);
-      setMode('play');
+      setSimMode('play');
     }
   }, []);
 
+  // Global keyboard shortcuts (Space, ArrowLeft, ArrowRight, R)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === ' ') {
+        e.preventDefault();
+        if (simMode !== 'trace' && diskCount <= 5) {
+          setSimMode('trace');
+          setIsAutoPlaying(true);
+        } else if (traceSteps.length > 0) {
+          setIsAutoPlaying((p) => !p);
+        }
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (diskCount <= 5) {
+          setSimMode('trace');
+          setIsAutoPlaying(false);
+          setTraceIdx((i) => Math.min(traceSteps.length - 1, i + 1));
+        }
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        if (diskCount <= 5) {
+          setSimMode('trace');
+          setIsAutoPlaying(false);
+          setTraceIdx((i) => Math.max(0, i - 1));
+        }
+      } else if (e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        resetPuzzle(diskCount);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [simMode, diskCount, traceSteps.length, resetPuzzle]);
+
   const handleSolveSubmission = useCallback(
     async (finalMoves: number, finalSeconds: number) => {
-      const cleanName = playerName.trim() || 'Guest Engineer';
-      localStorage.setItem('dsa_player_name', cleanName);
+      const profile = getOrCreateProfile();
+      const cleanName = profile.playerName || playerName.trim() || 'Guest Engineer';
+      const cid = profile.clientId || clientId;
+      setClientId(cid);
+      setPlayerName(cleanName);
 
       try {
-        await fetchWithClientId('/api/scores', clientId, {
+        await fetchWithClientId('/api/scores', cid, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            clientId,
+            clientId: cid,
             playerName: cleanName,
             diskCount,
             movesUsed: finalMoves,
@@ -208,7 +251,7 @@ function HanoiWorkbenchContent() {
         // Non-blocking if offline
       }
 
-      if (activeChallenge) {
+      if (activeChallenge && activeChallenge.id.includes(String(diskCount)) || activeChallenge) {
         const verdict = verifyChallenge(activeChallenge.id, {
           caseStudy: 'hanoi',
           diskCount,
@@ -216,9 +259,10 @@ function HanoiWorkbenchContent() {
           rods: gameRef.current.getRods(),
         });
 
+        setChallengeResult({ passed: verdict.passed, message: verdict.feedback });
         if (verdict.passed) {
           const result = await publishChallengeScore({
-            profile: { clientId, playerName: cleanName },
+            profile: { clientId: cid, playerName: cleanName },
             challenge: activeChallenge,
             movesUsed: finalMoves,
             durationSeconds: Math.max(1, finalSeconds),
@@ -247,30 +291,13 @@ function HanoiWorkbenchContent() {
     [activeChallenge, clientId, diskCount, playerName]
   );
 
-  const handleRodClick = (rod: HanoiRodId) => {
-    if (mode !== 'play') return;
+  const handleBoardMove = (from: HanoiRodId, to: HanoiRodId) => {
+    if (simMode !== 'play') return { ok: false, error: 'Switch to Interactive Play to move disks.' };
+    if (!timerRunning) setTimerRunning(true);
 
-    if (selectedRod === null) {
-      if (rods[rod].length === 0) {
-        setToast({ message: `Peg ${rod} has no disks to pick up.`, type: 'info' });
-        return;
-      }
-      setSelectedRod(rod);
-      if (!timerRunning) setTimerRunning(true);
-      return;
-    }
-
-    if (selectedRod === rod) {
-      setSelectedRod(null);
-      return;
-    }
-
-    const res = gameRef.current.moveDisk(selectedRod, rod);
-    setSelectedRod(null);
-
+    const res = gameRef.current.moveDisk(from, to);
     if (!res.ok) {
-      setToast({ message: res.error || 'Illegal move.', type: 'error' });
-      return;
+      return { ok: false, error: res.error || 'Illegal move.' };
     }
 
     const updatedRods = gameRef.current.getRods();
@@ -282,304 +309,285 @@ function HanoiWorkbenchContent() {
       setTimerRunning(false);
       void handleSolveSubmission(updatedMoves, elapsedSeconds);
     }
+    return { ok: true };
+  };
+
+  const handleVerifyChallenge = async () => {
+    if (!activeChallenge) return;
+    const verdict = verifyChallenge(activeChallenge.id, {
+      caseStudy: 'hanoi',
+      diskCount,
+      movesUsed,
+      rods: gameRef.current.getRods(),
+    });
+    setChallengeResult({ passed: verdict.passed, message: verdict.feedback });
+    if (verdict.passed) {
+      await handleSolveSubmission(movesUsed, elapsedSeconds);
+    } else {
+      setToast({ message: verdict.feedback, type: 'info' });
+    }
   };
 
   const currentTrace = traceSteps[traceIdx] ?? null;
-  const displayedRods = mode === 'trace' && currentTrace ? currentTrace.rodsSnapshot : rods;
+  const displayedRods = simMode === 'trace' && currentTrace ? currentTrace.rodsSnapshot : rods;
   const optimalCount = Math.pow(2, diskCount) - 1;
 
-  return (
-    <main className="mx-auto max-w-6xl px-4 py-8 space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <Badge variant="lime">RECURSION & CALL STACK</Badge>
-            <Badge variant="yellow">O(2ⁿ - 1)</Badge>
-          </div>
-          <h1 className="mt-2 font-display text-3xl font-extrabold text-ink">
-            Towers of Hanoi Simulator
-          </h1>
-          <p className="text-sm text-ink/70">
-            Transfer all disks from Peg A to Peg C without placing a larger disk onto a smaller one.
-          </p>
-        </div>
+  const memoryFrames: MemoryFrame[] = useMemo(() => {
+    if (simMode === 'trace' && currentTrace) {
+      return currentTrace.memoryFrames;
+    }
+    return [
+      {
+        id: 'hanoi-root-call',
+        label: `moveDisks(${diskCount}, A, C, B)`,
+        sublabel: `Interactive play · ${movesUsed} / ${optimalCount} moves`,
+        status: 'active',
+      },
+    ];
+  }, [simMode, currentTrace, diskCount, movesUsed, optimalCount]);
 
+  const theory = ALGORITHM_THEORY.TOWERS_OF_HANOI;
+  const theoryConfig: TheoryViewConfig = useMemo(
+    () => ({
+      eyebrow: 'CORE IDEA',
+      title: 'Why Towers of Hanoi works',
+      subtitle:
+        'Follow the invariant through each step. The structure remains valid before and after every operation.',
+      steps: [
+        { title: 'Step 1', detail: 'Move the top n - 1 disks to the helper peg.' },
+        { title: 'Step 2', detail: 'Move the largest disk to the target peg.' },
+        { title: 'Step 3', detail: 'Move the n - 1 disks onto the largest disk.' },
+        { title: 'Step 4', detail: 'The recurrence gives exactly 2^n - 1 optimal moves.' },
+      ],
+      invariantTitle: 'INVARIANT',
+      invariantFormula: 'T(n) = 2T(n - 1) + 1',
+      invariantHint: 'Open the proof to inspect each logical step.',
+      algorithmName: theory.name,
+      proofSteps: theory.proofs[0]?.steps.map((s, i) => ({
+        title: `Step ${i + 1}`,
+        explanation: s,
+      })),
+      timeComplexity: { best: 'O(2^n - 1)', average: 'O(2^n - 1)', worst: 'O(2^n - 1)' },
+      spaceComplexity: 'O(n)',
+      summary: theory.proofs[0]?.claim,
+    }),
+    [theory]
+  );
+
+  const headerNode = (
+    <CaseStudyHeader
+      category="RECURSION LAB"
+      title="Towers of Hanoi"
+      subtitle="Recursive thinking. Run each operation and watch the data structure respond in real time."
+      timeComplexity="O(2^n - 1)"
+      spaceComplexity="O(n)"
+      mode={headerMode}
+      onModeChange={setHeaderMode}
+      rightSlot={
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="text"
-            value={playerName}
-            onChange={(e) => setPlayerName(e.target.value)}
-            placeholder="Your player name"
-            className="rounded-xl border-2 border-ink bg-surface-primary px-3 py-1.5 text-sm font-medium text-ink focus:outline-none"
-          />
           <Button
-            variant={mode === 'play' ? 'primary' : 'surface'}
+            variant={simMode === 'play' ? 'yellow' : 'surface'}
             size="sm"
             onClick={() => {
               setIsAutoPlaying(false);
-              setMode('play');
+              setSimMode('play');
             }}
           >
             Interactive Play
           </Button>
           <Button
-            variant={mode === 'trace' ? 'secondary' : 'surface'}
+            variant={simMode === 'trace' ? 'secondary' : 'surface'}
             size="sm"
             disabled={diskCount > 5}
-            onClick={() => {
-              setSelectedRod(null);
-              setMode('trace');
-            }}
+            onClick={() => setSimMode('trace')}
           >
             Recursive Trace
           </Button>
         </div>
+      }
+    />
+  );
+
+  const controlsNode = (
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 font-mono text-[11px] font-bold uppercase text-secondary">
+          Disks:
+        </span>
+        {Array.from(
+          { length: MAX_HANOI_DISKS - MIN_HANOI_DISKS + 1 },
+          (_, i) => MIN_HANOI_DISKS + i
+        ).map((count) => (
+          <button
+            key={count}
+            type="button"
+            onClick={() => resetPuzzle(count)}
+            className={`flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-ink font-mono text-xs font-bold transition ${
+              diskCount === count
+                ? 'bg-accent-lime text-on-accent shadow-brutal-sm'
+                : 'bg-canvas text-primary hover:bg-surface-muted'
+            }`}
+          >
+            {count}
+          </button>
+        ))}
       </div>
 
-      <Card accentTop="lime">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 font-display text-xs font-bold uppercase text-ink/70">Disks:</span>
-            {Array.from({ length: MAX_HANOI_DISKS - MIN_HANOI_DISKS + 1 }, (_, i) => MIN_HANOI_DISKS + i).map(
-              (count) => (
-                <Button
-                  key={count}
-                  size="sm"
-                  variant={diskCount === count ? 'yellow' : 'ghost'}
-                  onClick={() => resetPuzzle(count)}
-                >
-                  {count}
-                </Button>
-              )
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4 font-mono text-sm">
-            <div>
-              Moves:{' '}
-              <span className="font-bold">
-                {mode === 'trace' ? currentTrace?.diskMovesSoFar ?? 0 : movesUsed}
-              </span>{' '}
-              / <span className="text-ink/70">{optimalCount} optimal</span>
-            </div>
-            {mode === 'play' && (
-              <div>
-                Time: <span className="font-bold">{elapsedSeconds}s</span>
-              </div>
-            )}
-            {activeChallenge && (
-              <Badge
-                variant={
-                  activeChallenge.difficulty === 'Beginner'
-                    ? 'mint'
-                    : activeChallenge.difficulty === 'Intermediate'
-                    ? 'yellow'
-                    : 'coral'
-                }
-              >
-                {activeChallenge.difficulty} Challenge (+{activeChallenge.xpReward} XP)
-              </Badge>
-            )}
-            <Button size="sm" variant="surface" onClick={() => resetPuzzle(diskCount)}>
-              Reset
-            </Button>
-          </div>
+      <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-primary">
+        <div>
+          Moves:{' '}
+          <strong>
+            {simMode === 'trace' ? (currentTrace?.diskMovesSoFar ?? 0) : movesUsed}
+          </strong>{' '}
+          / <span className="text-secondary">{optimalCount} optimal</span>
         </div>
-      </Card>
-
-      <div className={`grid gap-6 ${mode === 'trace' ? 'lg:grid-cols-3' : 'grid-cols-1'}`}>
-        <Card variant="heavy" className={mode === 'trace' ? 'lg:col-span-2' : ''}>
-          <div className="grid grid-cols-3 gap-4 pt-4">
-            {RODS.map((rod) => {
-              const stack = displayedRods[rod];
-              const isSelected = selectedRod === rod;
-              return (
-                <button
-                  key={rod}
-                  type="button"
-                  onClick={() => handleRodClick(rod)}
-                  disabled={mode !== 'play'}
-                  className={`group flex flex-col items-center rounded-xl border-2 p-3 transition ${
-                    isSelected
-                      ? 'border-ink bg-accent-yellow/25 shadow-brutal-sm'
-                      : 'border-ink/20 bg-surface-primary hover:border-ink'
-                  }`}
-                >
-                  <div className="relative flex h-56 w-full flex-col-reverse items-center justify-start pb-2">
-                    <div className="pointer-events-none absolute bottom-2 top-2 w-2 rounded-t-full bg-ink/25" />
-
-                    {stack.map((diskSize, idx) => {
-                      const isTopDisk = idx === stack.length - 1;
-                      const widthPct = 28 + (diskSize / diskCount) * 66;
-                      const colorClass = DISK_COLORS[(diskSize - 1) % DISK_COLORS.length];
-                      return (
-                        <div
-                          key={diskSize}
-                          style={{ width: `${widthPct}%` }}
-                          className={`relative z-10 my-0.5 flex h-6 items-center justify-center rounded-lg border-2 border-ink font-mono text-xs font-bold transition-transform ${colorClass} ${
-                            isSelected && isTopDisk ? '-translate-y-2 shadow-brutal-sm' : ''
-                          }`}
-                        >
-                          {diskSize}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="h-2.5 w-full rounded-full bg-ink" />
-                  <span className="mt-2 font-display text-sm font-bold text-ink">
-                    Peg {rod} {rod === 'A' ? '(Source)' : rod === 'C' ? '(Target)' : '(Aux)'}
-                  </span>
-                </button>
-              );
-            })}
+        {simMode === 'play' && (
+          <div>
+            Time: <strong>{elapsedSeconds}s</strong>
           </div>
-
-          {mode === 'trace' && currentTrace && (
-            <div className="mt-6 space-y-3 border-t-2 border-ink/15 pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="surface"
-                    disabled={traceIdx === 0}
-                    onClick={() => {
-                      setIsAutoPlaying(false);
-                      setTraceIdx((i) => Math.max(0, i - 1));
-                    }}
-                  >
-                    Prev
-                  </Button>
-                  <Button size="sm" variant="primary" onClick={() => setIsAutoPlaying((p) => !p)}>
-                    {isAutoPlaying ? 'Pause' : 'Auto-Play'}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="surface"
-                    disabled={traceIdx >= traceSteps.length - 1}
-                    onClick={() => {
-                      setIsAutoPlaying(false);
-                      setTraceIdx((i) => Math.min(traceSteps.length - 1, i + 1));
-                    }}
-                  >
-                    Next
-                  </Button>
-                </div>
-                <span className="font-mono text-xs text-ink/70">
-                  Trace Step {traceIdx + 1} / {traceSteps.length}
-                </span>
-              </div>
-
-              <div className="rounded-xl border-2 border-ink bg-accent-lavender/15 p-3">
-                <p className="font-display text-sm font-bold text-ink">{currentTrace.explanationTitle}</p>
-                <p className="text-xs text-ink/80">{currentTrace.explanationDetail}</p>
-              </div>
-            </div>
-          )}
-        </Card>
-
-        {mode === 'trace' && currentTrace && (
-          <Card accentTop="lavender" className="space-y-4">
-            <div>
-              <h2 className="font-display text-lg font-bold text-ink">Recursive Call Stack</h2>
-              <p className="text-xs text-ink/70">Active execution line & stack frames</p>
-            </div>
-
-            <pre className="overflow-x-auto rounded-xl border-2 border-ink bg-ink p-3 font-mono text-xs text-white">
-              {HANOI_TRACER_LINES.map((line, i) => {
-                const lineNum = i + 1;
-                const active = currentTrace.activeCodeLine === lineNum;
-                return (
-                  <div
-                    key={lineNum}
-                    className={`rounded px-1.5 py-0.5 ${
-                      active ? 'bg-accent-lime font-bold text-ink' : 'opacity-80'
-                    }`}
-                  >
-                    {lineNum}. {line}
-                  </div>
-                );
-              })}
-            </pre>
-
-            <div className="space-y-2">
-              <div className="font-display text-xs font-bold uppercase text-ink/70">
-                Active Frames ({currentTrace.memoryFrames.length})
-              </div>
-              {currentTrace.memoryFrames.length === 0 ? (
-                <p className="text-xs text-ink/60">Call stack empty.</p>
-              ) : (
-                <div className="flex flex-col-reverse gap-1.5">
-                  {currentTrace.memoryFrames.map((frame) => (
-                    <div
-                      key={frame.id}
-                      className={`rounded-lg border-2 border-ink px-3 py-2 font-mono text-xs ${
-                        frame.status === 'active'
-                          ? 'bg-accent-yellow font-bold'
-                          : frame.status === 'returning'
-                          ? 'bg-accent-mint/40'
-                          : 'bg-surface-primary'
-                      }`}
-                    >
-                      <div>{frame.label}</div>
-                      <div className="text-[11px] text-ink/70">{frame.sublabel}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </Card>
+        )}
+        {activeChallenge && (
+          <Badge
+            variant={
+              activeChallenge.difficulty === 'Beginner'
+                ? 'mint'
+                : activeChallenge.difficulty === 'Intermediate'
+                ? 'yellow'
+                : 'coral'
+            }
+          >
+            {activeChallenge.difficulty} (+{activeChallenge.xpReward} XP)
+          </Badge>
         )}
       </div>
+    </div>
+  );
 
-      <Modal isOpen={solvedModalOpen} onClose={() => setSolvedModalOpen(false)} title="Puzzle Solved!">
-        <div className="space-y-4">
-          <p className="text-sm text-ink">{lastResultBanner}</p>
-          <div className="grid grid-cols-3 gap-2 rounded-xl border-2 border-ink bg-surface-primary p-3 text-center font-mono text-xs">
-            <div>
-              <div className="text-ink/60">Disks</div>
-              <div className="text-base font-bold">{diskCount}</div>
-            </div>
-            <div>
-              <div className="text-ink/60">Moves</div>
-              <div className="text-base font-bold">
-                {movesUsed} / {optimalCount}
+  const inspectorNode = (
+    <>
+      <MemoryInspectorCard
+        kind="call-stack"
+        title="Memory Inspector"
+        frames={memoryFrames}
+        variables={[
+          { name: 'disks', value: diskCount },
+          {
+            name: 'moves',
+            value: `${simMode === 'trace' ? currentTrace?.diskMovesSoFar ?? 0 : movesUsed}/${optimalCount}`,
+          },
+        ]}
+        emptyMessage="Call stack is empty."
+      />
+
+      <AlgorithmTracerCard
+        lines={HANOI_TRACER_LINES}
+        activeCodeLine={simMode === 'trace' && currentTrace ? currentTrace.activeCodeLine : 1}
+        explanationTitle={
+          simMode === 'trace' && currentTrace ? currentTrace.explanationTitle : 'Recursive Strategy'
+        }
+        explanationDetail={
+          simMode === 'trace' && currentTrace
+            ? currentTrace.explanationDetail
+            : 'Click or drag the top disk on Peg A to Peg C, or switch to Recursive Trace to step through the call stack.'
+        }
+      />
+    </>
+  );
+
+  return (
+    <>
+      <CaseStudyWorkbench
+        header={headerNode}
+        mode={headerMode}
+        stageBgClass="bg-accent-lavender/35"
+        canvas={
+          <div className="space-y-3">
+            <HanoiBoardView
+              rods={displayedRods}
+              diskCount={diskCount}
+              onMoveDisk={handleBoardMove}
+              disabled={simMode !== 'play'}
+            />
+            {lastResultBanner && (
+              <div className="rounded-xl border-2 border-ink bg-accent-mint px-3.5 py-2 font-subheading text-xs font-bold text-on-accent">
+                {lastResultBanner}
               </div>
-            </div>
-            <div>
-              <div className="text-ink/60">Time</div>
-              <div className="text-base font-bold">{elapsedSeconds}s</div>
-            </div>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="surface"
-              size="sm"
-              onClick={() => {
-                setSolvedModalOpen(false);
-                resetPuzzle(diskCount);
-              }}
-            >
-              Play Again
-            </Button>
-            {diskCount < MAX_HANOI_DISKS && (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  setSolvedModalOpen(false);
-                  resetPuzzle(diskCount + 1);
-                }}
-              >
-                Next Level ({diskCount + 1} Disks)
-              </Button>
             )}
           </div>
-        </div>
-      </Modal>
+        }
+        controls={controlsNode}
+        inspector={inspectorNode}
+        playback={{
+          currentStep: simMode === 'trace' ? traceIdx : Math.min(movesUsed, optimalCount),
+          totalSteps: simMode === 'trace' ? traceSteps.length : optimalCount,
+          isPlaying: isAutoPlaying,
+          playbackSpeed,
+          statusLabel: simMode === 'trace' ? 'Trace' : 'Play',
+          onStepChange: (s) => {
+            if (diskCount <= 5) {
+              setSimMode('trace');
+              setIsAutoPlaying(false);
+              setTraceIdx(s);
+            }
+          },
+          onTogglePlay: () => {
+            if (diskCount > 5) {
+              setToast({ message: 'Recursive trace supports up to 5 disks.', type: 'info' });
+              return;
+            }
+            if (simMode !== 'trace') {
+              setSimMode('trace');
+              setIsAutoPlaying(true);
+            } else {
+              setIsAutoPlaying((p) => !p);
+            }
+          },
+          onSpeedChange: setPlaybackSpeed,
+          onReset: () => resetPuzzle(diskCount),
+        }}
+        challengeConfig={{
+          challenges: hanoiChallenges,
+          activeChallengeId: selectedChallengeId,
+          onSelectChallenge: (id) => {
+            setSelectedChallengeId(id);
+            const targetDisks =
+              id === 'hanoi-beginner-1' ? 3 : id === 'hanoi-intermediate-1' ? 4 : 5;
+            resetPuzzle(targetDisks);
+          },
+          onVerifyChallenge: () => void handleVerifyChallenge(),
+          result: challengeResult,
+          playerName,
+          onPlayerNameChange: setPlayerName,
+        }}
+        theoryConfig={theoryConfig}
+      />
+
+      <HanoiVictoryModal
+        isOpen={solvedModalOpen}
+        onClose={() => setSolvedModalOpen(false)}
+        diskCount={diskCount}
+        movesUsed={movesUsed}
+        durationSeconds={elapsedSeconds}
+        playerName={playerName}
+        onChangeName={() => openNicknameModal('rename')}
+        onSubmitScore={() => handleSolveSubmission(movesUsed, elapsedSeconds)}
+        challengeFeedback={lastResultBanner}
+        onPlayAgain={() => {
+          setSolvedModalOpen(false);
+          resetPuzzle(diskCount);
+        }}
+        onNextLevel={
+          diskCount < MAX_HANOI_DISKS
+            ? () => {
+                setSolvedModalOpen(false);
+                resetPuzzle(diskCount + 1);
+              }
+            : undefined
+        }
+      />
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-    </main>
+    </>
   );
 }
 
@@ -587,10 +595,8 @@ export default function TowersOfHanoiPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-6xl px-4 py-8">
-          <div className="rounded-xl border-2 border-ink bg-surface-primary p-6 text-center font-mono text-sm font-bold">
-            Loading Towers of Hanoi workbench...
-          </div>
+        <div className="rounded-2xl border-2 border-ink bg-surface p-6 text-center font-mono text-sm font-bold text-primary">
+          Loading Towers of Hanoi workbench...
         </div>
       }
     >
