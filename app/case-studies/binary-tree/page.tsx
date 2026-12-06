@@ -144,9 +144,24 @@ function BinaryTreeWorkbenchContent() {
     setCompletedOrders(new Set());
     setBuildError(null);
 
+    const trimmed = text.trim();
+    if (!trimmed) {
+      setRoot(null);
+      return;
+    }
+
+    const looksLikeExpression =
+      !trimmed.includes(',') &&
+      (/[+\-*/^()]/.test(trimmed) || (/^[A-Za-z0-9]{2,}$/.test(trimmed) && /[A-Za-z]/.test(trimmed)));
+
+    const effectiveMode: BinaryTreeInputMode = looksLikeExpression ? 'EXPRESSION' : mode;
+    if (effectiveMode !== mode) {
+      setInputMode(effectiveMode);
+    }
+
     try {
-      if (mode === 'INORDER_ARRAY') {
-        const items = text
+      if (effectiveMode === 'INORDER_ARRAY') {
+        const items = trimmed
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean);
@@ -157,11 +172,6 @@ function BinaryTreeWorkbenchContent() {
         const built = BinaryTreeBuilder.buildBalancedFromInorder(items);
         setRoot(built);
       } else {
-        const trimmed = text.trim();
-        if (!trimmed) {
-          setRoot(null);
-          return;
-        }
         const built = BinaryTreeBuilder.buildFromExpression(trimmed);
         setRoot(built);
       }
