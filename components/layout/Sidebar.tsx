@@ -1,9 +1,10 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
+  ArrowLeft,
   Binary,
   Car,
   ChevronLeft,
@@ -16,13 +17,16 @@ import {
   Pencil,
   Plus,
   Route,
+  Search,
   Swords,
   Trophy,
   X,
 } from 'lucide-react';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
+import { LabIllustration, type LabIllustrationKind } from '@/components/ui/LabIllustration';
 import { ThemeToggle } from './ThemeToggle';
 import {
+  WelcomeNicknameModal,
   openNicknameModal,
   readStoredProfile,
   subscribeProfileStore,
@@ -48,6 +52,40 @@ const NAV_LINKS = [
   { label: 'Towers of Hanoi', href: '/case-studies/hanoi', icon: Disc3 },
 ];
 
+const LATEST_LEARNED: {
+  slug: string;
+  kind: LabIllustrationKind;
+  title: string;
+  topic: string;
+  progress: number;
+  tone: string;
+}[] = [
+  {
+    slug: 'stack-parking',
+    kind: 'stack',
+    title: 'Stack Garage',
+    topic: 'LIFO mechanics',
+    progress: 68,
+    tone: 'bg-accent-lavender',
+  },
+  {
+    slug: 'bst',
+    kind: 'bst',
+    title: 'Search Tree / BST',
+    topic: 'Fast lookup',
+    progress: 42,
+    tone: 'bg-accent-mint',
+  },
+  {
+    slug: 'binary-tree',
+    kind: 'tree',
+    title: 'Binary Tree',
+    topic: 'Tree traversal',
+    progress: 24,
+    tone: 'bg-accent-pink',
+  },
+];
+
 export function Sidebar({
   isOpen,
   onClose,
@@ -66,7 +104,8 @@ export function Sidebar({
 
   if (!isOpen) return null;
 
-  const activeName = nickname ?? (storedProfile?.onboarded ? storedProfile.playerName : undefined);
+  const activeName =
+    nickname ?? (storedProfile?.onboarded ? storedProfile.playerName : undefined);
   const activeSeed = storedProfile?.avatarSeed ?? 'default-seed';
 
   const handleProfileAction = (mode: 'welcome' | 'rename') => {
@@ -87,13 +126,13 @@ export function Sidebar({
       />
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r-[2px] border-ink bg-surface pb-5 pt-7 font-sans text-primary shadow-brutal-lg transition-[width] duration-200 md:static md:min-h-full md:shadow-none ${
-          isCollapsed ? 'w-20 px-3' : 'w-60 px-5'
+        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r-2 border-ink bg-surface pb-5 pt-7 font-sans text-primary shadow-brutal-lg transition-[width] duration-200 md:static md:min-h-full md:shadow-none ${
+          isCollapsed ? 'w-20 px-3' : 'w-[225px] px-4'
         }`}
       >
         {/* Brand Header */}
         <div
-          className={`flex items-center pb-4 ${
+          className={`flex items-center pb-6 ${
             isCollapsed ? 'justify-center' : 'justify-between px-2'
           }`}
         >
@@ -101,19 +140,19 @@ export function Sidebar({
             href="/"
             onClick={onClose}
             aria-label="DSA.LAB Home"
-            className="font-display text-2xl font-bold leading-6 tracking-tight text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+            className="font-display text-2xl font-bold leading-none tracking-tight text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
           >
             {isCollapsed ? (
               <>
                 <span>D</span>
-                <span className="text-indigo-500">.</span>
+                <span className="text-accent-indigo">.</span>
               </>
             ) : (
               <>
                 <span>DSA</span>
-                <span className="text-indigo-500">.</span>
+                <span className="text-accent-indigo">.</span>
                 <span>LAB</span>
-                <span className="text-red-400">.</span>
+                <span className="text-accent-coral">.</span>
               </>
             )}
           </Link>
@@ -123,12 +162,12 @@ export function Sidebar({
             type="button"
             onClick={() => setIsCollapsed((prev) => !prev)}
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden h-8 w-8 items-center justify-center rounded-full border-2 border-ink bg-surface-muted text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo md:flex"
+            className="hidden h-7 w-7 items-center justify-center rounded-full border-2 border-ink bg-surface-muted text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo md:flex"
           >
             {isCollapsed ? (
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             )}
           </button>
 
@@ -145,74 +184,10 @@ export function Sidebar({
           )}
         </div>
 
-        {/* Profile Pill Under Logo (Desktop Expanded, Desktop Collapsed, & Mobile Drawer) */}
-        <div className="pb-5">
-          {!isHydrated ? (
-            <div
-              aria-busy="true"
-              className="h-12 w-full animate-pulse rounded-2xl border-2 border-ink/30 bg-surface-muted"
-            >
-              <span className="sr-only">Loading profile</span>
-            </div>
-          ) : activeName ? (
-            isCollapsed ? (
-              <button
-                type="button"
-                onClick={() => handleProfileAction('rename')}
-                aria-label={`Player ${activeName} — Edit nickname`}
-                title={`${activeName} (Edit nickname)`}
-                className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-ink bg-surface-muted shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
-              >
-                <AvatarBadge seed={activeSeed} name={activeName} size="sm" />
-              </button>
-            ) : (
-              <div className="flex min-h-[48px] items-center justify-between gap-2 rounded-2xl border-2 border-ink bg-surface-muted px-2.5 py-1.5 shadow-brutal-sm">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <AvatarBadge seed={activeSeed} name={activeName} size="sm" />
-                  <div className="min-w-0">
-                    <p className="truncate font-subheading text-xs font-bold leading-4 text-primary">
-                      {activeName}
-                    </p>
-                    <p className="truncate font-mono text-[10px] text-secondary">
-                      Player active
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleProfileAction('rename')}
-                  aria-label="Edit nickname"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-surface text-primary transition hover:bg-accent-yellow hover:text-on-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
-                >
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            )
-          ) : (
-            <button
-              type="button"
-              onClick={() => handleProfileAction('welcome')}
-              aria-label="Choose a nickname"
-              className={`group flex min-h-[48px] w-full items-center rounded-2xl border-2 border-ink bg-accent-lime text-left text-on-accent shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
-                isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5 py-1.5'
-              }`}
-            >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-surface text-primary">
-                <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
-              </span>
-              {!isCollapsed && (
-                <span className="min-w-0 flex-1 truncate font-subheading text-xs font-bold">
-                  Choose a nickname
-                </span>
-              )}
-            </button>
-          )}
-        </div>
-
         {/* Unified Navigation Links */}
         <nav
           aria-label="Sidebar Navigation"
-          className="flex flex-1 flex-col gap-1 overflow-y-auto"
+          className="flex flex-1 flex-col gap-1.5 overflow-y-auto"
         >
           {NAV_LINKS.map(({ label, href, icon: Icon }) => {
             const isActive = pathname === href;
@@ -224,7 +199,7 @@ export function Sidebar({
                 title={isCollapsed ? label : undefined}
                 aria-label={isCollapsed ? label : undefined}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex min-h-10 items-center rounded-full border-[1.6px] py-2 font-subheading text-xs font-semibold leading-5 text-primary transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
+                className={`flex min-h-[42px] items-center rounded-full border-2 py-2 font-subheading text-[13px] font-semibold leading-5 text-primary transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
                   isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3'
                 } ${
                   isActive
@@ -232,19 +207,240 @@ export function Sidebar({
                     : 'border-transparent hover:bg-surface-muted/60'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0 stroke-[1.75]" aria-hidden="true" />
+                <Icon className="h-4 w-4 shrink-0 stroke-[2]" aria-hidden="true" />
                 {!isCollapsed && <span className="truncate">{label}</span>}
               </Link>
             );
           })}
         </nav>
 
-        {/* Bottom Theme Toggle */}
-        <div className="mt-auto pt-4">
-          <ThemeToggle />
+        {/* Bottom Profile Pill & Theme Toggle */}
+        <div className="mt-auto space-y-2.5 pt-4">
+          {!isHydrated ? (
+            <div
+              aria-busy="true"
+              className="h-14 w-full animate-pulse rounded-2xl border-2 border-ink/30 bg-surface-muted"
+            >
+              <span className="sr-only">Loading profile</span>
+            </div>
+          ) : activeName ? (
+            isCollapsed ? (
+              <button
+                type="button"
+                onClick={() => handleProfileAction('rename')}
+                aria-label={`Player ${activeName} — Edit nickname`}
+                title={`${activeName} (Edit nickname)`}
+                className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-ink bg-canvas shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+              >
+                <AvatarBadge seed={activeSeed} name={activeName} size="sm" />
+              </button>
+            ) : (
+              <div className="flex min-h-[54px] items-center justify-between gap-2 rounded-2xl border-2 border-ink bg-canvas px-2.5 py-1.5 shadow-brutal-sm">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <AvatarBadge seed={activeSeed} name={activeName} size="sm" />
+                  <div className="min-w-0">
+                    <p className="truncate font-subheading text-xs font-bold leading-4 text-primary">
+                      {activeName}
+                    </p>
+                    <p className="truncate font-sans text-[10px] text-secondary">
+                      Player profile
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleProfileAction('rename')}
+                  aria-label="Edit nickname"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-ink bg-surface text-primary transition hover:bg-accent-yellow hover:text-on-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+                >
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )
+          ) : (
+            <button
+              type="button"
+              onClick={() => handleProfileAction('welcome')}
+              aria-label="Choose a nickname"
+              className={`group flex min-h-[54px] w-full items-center rounded-2xl border-2 border-ink bg-canvas text-left text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
+                isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5 py-1.5'
+              }`}
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-accent-lime text-on-accent">
+                <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+              </span>
+              {!isCollapsed && (
+                <div className="min-w-0 flex-1">
+                  <span className="block truncate font-subheading text-xs font-bold text-primary">
+                    Choose a nickname
+                  </span>
+                  <span className="block truncate font-sans text-[10px] text-secondary">
+                    Set up your player profile
+                  </span>
+                </div>
+              )}
+            </button>
+          )}
+
+          <ThemeToggle collapsed={isCollapsed} />
         </div>
       </aside>
     </>
+  );
+}
+
+function RightRail({
+  playerName,
+  avatarSeed,
+}: {
+  playerName: string;
+  avatarSeed: string;
+}) {
+  return (
+    <aside
+      aria-label="Player Progress & Top Learners"
+      className="hidden w-[310px] shrink-0 flex-col gap-6 border-l-2 border-ink bg-surface px-5 py-6 xl:flex"
+    >
+      {/* Profile Header */}
+      <div className="flex items-center gap-3">
+        <AvatarBadge seed={avatarSeed} name={playerName} size="md" />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate font-display text-sm font-bold text-primary">
+            {playerName}
+          </h2>
+          <p className="truncate font-sans text-xs text-secondary">
+            Keep the momentum going
+          </p>
+        </div>
+        <span
+          aria-label="Online"
+          className="h-2.5 w-2.5 shrink-0 rounded-full border border-ink bg-[#62da83]"
+        />
+      </div>
+
+      {/* Latest Learned */}
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between">
+          <h3 className="font-display text-lg font-bold text-primary">
+            Latest Learned
+          </h3>
+          <Link
+            href="/"
+            className="font-mono text-[10px] font-medium text-primary underline"
+          >
+            See all
+          </Link>
+        </div>
+
+        {/* Featured Latest Card */}
+        <Link
+          href="/case-studies/hanoi"
+          className="block overflow-hidden rounded-2xl border-[2.5px] border-ink bg-surface-muted shadow-brutal-md transition hover:-translate-x-0.5 hover:-translate-y-0.5"
+        >
+          <div className="relative h-32 border-b-2 border-ink bg-accent-coral">
+            <span className="absolute left-2.5 top-2.5 z-10 rounded-full border border-ink bg-accent-pink px-2.5 py-0.5 font-mono text-[10px] font-bold text-on-accent shadow-brutal-sm">
+              Featured
+            </span>
+            <LabIllustration kind="hanoi" />
+          </div>
+          <div className="space-y-2 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate font-display text-sm font-bold text-primary">
+                  Towers of Hanoi
+                </p>
+                <p className="truncate font-sans text-xs text-secondary">
+                  Recursion · Part 04
+                </p>
+              </div>
+              <span className="font-mono text-xs font-bold text-primary">82%</span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full border border-ink bg-surface">
+              <div className="h-full w-[82%] bg-accent-indigo" />
+            </div>
+          </div>
+        </Link>
+
+        {/* Compact Latest List */}
+        <div className="space-y-2">
+          {LATEST_LEARNED.map((item) => (
+            <Link
+              key={item.slug}
+              href={`/case-studies/${item.slug}`}
+              className="flex items-center gap-2.5 rounded-xl border-2 border-ink bg-canvas p-1.5 transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brutal-sm"
+            >
+              <div
+                className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-ink ${item.tone}`}
+              >
+                <LabIllustration kind={item.kind} className="h-full w-full scale-125" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-subheading text-xs font-bold text-primary">
+                  {item.title}
+                </p>
+                <p className="truncate font-sans text-[11px] text-secondary">
+                  {item.topic}
+                </p>
+                <div className="mt-1 flex items-center gap-1.5">
+                  <div className="h-1 flex-1 overflow-hidden rounded-full border border-ink bg-surface">
+                    <div
+                      className="h-full bg-accent-yellow"
+                      style={{ width: `${item.progress}%` }}
+                    />
+                  </div>
+                  <span className="font-mono text-[10px] font-bold text-primary">
+                    {item.progress}%
+                  </span>
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Top Learners */}
+      <section className="space-y-2">
+        <div className="flex items-baseline justify-between">
+          <h3 className="font-display text-lg font-bold text-primary">
+            Top Learners
+          </h3>
+          <Link
+            href="/leaderboard"
+            className="font-mono text-[10px] font-medium text-primary underline"
+          >
+            See all
+          </Link>
+        </div>
+
+        <div className="divide-y divide-ink/15">
+          {[
+            { rank: '1', name: 'Maya Chen', initials: 'MC', xp: '3,840 XP', bg: 'bg-accent-pink', isYou: false },
+            { rank: '2', name: 'Noah Kim', initials: 'NK', xp: '3,510 XP', bg: 'bg-accent-lavender', isYou: false },
+            { rank: '3', name: 'You', initials: playerName.slice(0, 2).toUpperCase(), xp: '3,260 XP', bg: 'bg-accent-yellow', isYou: true },
+          ].map((row) => (
+            <div
+              key={row.rank}
+              className={`flex h-9 items-center gap-2 text-xs ${
+                row.isYou
+                  ? 'mt-1.5 rounded-xl border-2 border-ink bg-accent-lime px-2 text-on-accent'
+                  : 'px-1 text-primary'
+              }`}
+            >
+              <span className="w-3 font-mono text-[10px] font-bold">{row.rank}</span>
+              <span
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-ink font-mono text-[8px] font-bold text-on-accent ${row.bg}`}
+              >
+                {row.initials}
+              </span>
+              <span className="min-w-0 flex-1 truncate font-subheading font-semibold">
+                {row.name}
+              </span>
+              <code className="font-mono text-[10px] font-bold">{row.xp}</code>
+            </div>
+          ))}
+        </div>
+      </section>
+    </aside>
   );
 }
 
@@ -265,41 +461,115 @@ function getDesktopServerSnapshot() {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
   const isDesktop = useSyncExternalStore(
     subscribeDesktop,
     getDesktopSnapshot,
     getDesktopServerSnapshot
   );
+  const storedProfile = useSyncExternalStore(
+    subscribeProfileStore,
+    readStoredProfile,
+    () => null
+  );
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const isOpen = isDesktop ? true : mobileOpen;
+  const isOverviewHub = pathname === '/';
+  const displayName = storedProfile?.onboarded ? storedProfile.playerName : 'Alex Singh';
+  const displaySeed = storedProfile?.avatarSeed ?? 'default-seed';
+
+  const handleSearchSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return;
+    if (q.includes('stack')) router.push('/case-studies/stack-parking');
+    else if (q.includes('queue')) router.push('/case-studies/queue-parking');
+    else if (q.includes('bst') || q.includes('search')) router.push('/case-studies/bst');
+    else if (q.includes('tree')) router.push('/case-studies/binary-tree');
+    else if (q.includes('hanoi')) router.push('/case-studies/hanoi');
+    else if (q.includes('leader')) router.push('/leaderboard');
+    else router.push('/challenges');
+  };
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-[1680px] flex-col bg-canvas md:my-5 md:min-h-[calc(100vh-2.5rem)] md:w-[calc(100%-2.5rem)] md:flex-row md:overflow-hidden md:rounded-[28px] md:border-[3px] md:border-ink md:shadow-brutal-xl">
-      {/* Mobile Header */}
-      <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b-[3px] border-ink bg-surface px-4 md:hidden">
-        <Link
-          href="/"
-          className="font-display text-xl font-bold text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
-        >
-          <span>DSA</span>
-          <span className="text-indigo-500">.</span>
-          <span>LAB</span>
-          <span className="text-red-400">.</span>
-        </Link>
-        <button
-          type="button"
-          onClick={() => setMobileOpen(true)}
-          aria-label="Open navigation menu"
-          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border-2 border-ink bg-surface-muted text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
-        >
-          <Menu className="h-5 w-5" aria-hidden="true" />
-        </button>
-      </header>
+    <div className="relative min-h-screen overflow-x-hidden bg-backdrop px-0 py-0 md:px-6 md:py-7 lg:px-10">
+      {/* Decorative Backdrop Shapes */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -left-36 top-[18%] hidden h-28 w-[460px] rotate-[14deg] rounded-full bg-accent-yellow opacity-90 md:block"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -right-40 bottom-[2%] hidden h-20 w-[390px] -rotate-[26deg] rounded-full border-[24px] border-accent-yellow opacity-90 md:block"
+      />
 
-      <Sidebar isOpen={isOpen} onClose={() => setMobileOpen(false)} />
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-[1470px] flex-col bg-canvas md:min-h-[calc(100vh-5.5rem)] md:flex-row md:overflow-hidden md:rounded-[34px] md:border-[3px] md:border-ink md:shadow-brutal-xl">
+        {/* Mobile Header */}
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b-[3px] border-ink bg-surface px-4 md:hidden">
+          <Link
+            href="/"
+            className="font-display text-xl font-bold text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+          >
+            <span>DSA</span>
+            <span className="text-accent-indigo">.</span>
+            <span>LAB</span>
+            <span className="text-accent-coral">.</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open navigation menu"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border-2 border-ink bg-surface-muted text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </header>
 
-      <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
+        <Sidebar isOpen={isOpen} onClose={() => setMobileOpen(false)} />
+
+        <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-7">
+          {!isOverviewHub && (
+            <div className="mb-6 flex items-center gap-3">
+              <Link
+                href="/"
+                aria-label="Back to Overview Hub"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <form
+                onSubmit={handleSearchSubmit}
+                className="flex h-10 flex-1 items-center rounded-full border-2 border-ink bg-surface px-4"
+              >
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search anything"
+                  aria-label="Search labs and challenges"
+                  className="w-full bg-transparent font-sans text-xs text-primary outline-none placeholder:text-secondary"
+                />
+                <Search className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
+              </form>
+            </div>
+          )}
+
+          {children}
+        </main>
+
+        {!isOverviewHub && (
+          <RightRail playerName={displayName} avatarSeed={displaySeed} />
+        )}
+      </div>
+
+      <p className="relative z-10 mt-4 hidden text-center font-mono text-[10px] font-bold tracking-[1.5px] text-secondary md:block">
+        INTERACTIVE DSA LAB · PRACTICE. VISUALIZE. MASTER.
+      </p>
+
+      <WelcomeNicknameModal />
     </div>
   );
 }

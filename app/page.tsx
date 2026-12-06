@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback } from "react";
 import Link from "next/link";
@@ -9,96 +9,132 @@ import {
   Car,
   Disc3,
   GitFork,
+  LayoutGrid,
   Route,
+  Trophy,
+  Zap,
 } from "lucide-react";
 import { HeroSection } from "@/components/home/HeroSection";
 import { MiniHanoiPreview } from "@/components/home/MiniHanoiPreview";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import {
+  LabIllustration,
+  type LabIllustrationKind,
+} from "@/components/ui/LabIllustration";
 import type { CaseStudySlug } from "@/core/types/dsa.types";
 
-interface CaseStudyOverview {
+interface InteractiveLabItem {
   slug: CaseStudySlug;
+  kind: LabIllustrationKind;
   title: string;
-  subtitle: string;
-  paradigm: string;
-  tagClass: string;
-  mediaTone: string;
-  progressAccent: string;
-  complexity: string;
-  challengesTotal: number;
+  topic: string;
+  level: string;
+  xp: number;
+  tag: "Featured" | "New";
+  completed?: boolean;
+  headerBg: string;
+  iconBg: string;
   challengesCleared: number;
-  icon: React.ReactNode;
+  challengesTotal: number;
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 }
 
-const CASE_STUDIES: CaseStudyOverview[] = [
+const INTERACTIVE_LABS: InteractiveLabItem[] = [
   {
     slug: "stack-parking",
-    title: "Stack Parking",
-    subtitle: "Last in, first out alley parking simulation",
-    paradigm: "LIFO",
-    tagClass: "bg-[var(--accent-yellow)] text-on-accent",
-    mediaTone: "bg-[var(--accent-lavender)]",
-    progressAccent: "var(--accent-indigo)",
-    complexity: "O(1)",
+    kind: "stack",
+    title: "Stack Garage",
+    topic: "LIFO mechanics",
+    level: "Beginner",
+    xp: 120,
+    tag: "Featured",
+    completed: true,
+    headerBg: "bg-accent-lavender",
+    iconBg: "bg-accent-lavender",
+    challengesCleared: 3,
     challengesTotal: 3,
-    challengesCleared: 0,
-    icon: <Car className="h-12 w-12 text-on-accent" aria-hidden="true" />,
+    icon: Car,
   },
   {
     slug: "queue-parking",
-    title: "Queue Parking",
-    subtitle: "First in, first out single-lane dispatch",
-    paradigm: "FIFO",
-    tagClass: "bg-[var(--accent-mint)] text-on-accent",
-    mediaTone: "bg-[var(--accent-yellow)]",
-    progressAccent: "var(--accent-yellow)",
-    complexity: "O(1)",
+    kind: "queue",
+    title: "Queue Lane",
+    topic: "FIFO flow",
+    level: "Beginner",
+    xp: 100,
+    tag: "New",
+    headerBg: "bg-accent-yellow",
+    iconBg: "bg-accent-yellow",
+    challengesCleared: 2,
     challengesTotal: 3,
-    challengesCleared: 0,
-    icon: <Route className="h-12 w-12 text-on-accent" aria-hidden="true" />,
+    icon: Route,
   },
   {
     slug: "binary-tree",
+    kind: "tree",
     title: "Binary Tree",
-    subtitle: "Preorder, inorder, and postorder traversals",
-    paradigm: "Traversals",
-    tagClass: "bg-[var(--accent-coral)] text-on-accent",
-    mediaTone: "bg-[var(--accent-lavender)]",
-    progressAccent: "var(--accent-sky, var(--accent-indigo))",
-    complexity: "O(N)",
+    topic: "Tree traversal",
+    level: "Medium",
+    xp: 240,
+    tag: "Featured",
+    headerBg: "bg-accent-pink",
+    iconBg: "bg-accent-pink",
+    challengesCleared: 2,
     challengesTotal: 3,
-    challengesCleared: 0,
-    icon: <Binary className="h-12 w-12 text-on-accent" aria-hidden="true" />,
+    icon: Binary,
   },
   {
     slug: "bst",
-    title: "Search Tree (BST)",
-    subtitle: "Ordered key insertion, search, and deletion",
-    paradigm: "Ordered Tree",
-    tagClass: "bg-[var(--accent-lavender)] text-on-accent",
-    mediaTone: "bg-[var(--accent-yellow)]",
-    progressAccent: "var(--accent-indigo)",
-    complexity: "O(log N)",
+    kind: "bst",
+    title: "Search Tree / BST",
+    topic: "Fast lookup",
+    level: "Medium",
+    xp: 280,
+    tag: "New",
+    headerBg: "bg-accent-mint",
+    iconBg: "bg-accent-mint",
+    challengesCleared: 1,
     challengesTotal: 3,
-    challengesCleared: 0,
-    icon: <GitFork className="h-12 w-12 text-on-accent" aria-hidden="true" />,
+    icon: GitFork,
   },
   {
     slug: "hanoi",
+    kind: "hanoi",
     title: "Towers of Hanoi",
-    subtitle: "Recursive disk transfer in 2^N - 1 moves",
-    paradigm: "Recursion",
-    tagClass: "bg-[var(--accent-coral)] text-on-accent",
-    mediaTone: "bg-[var(--accent-coral)]",
-    progressAccent: "var(--accent-sky, var(--accent-indigo))",
-    complexity: "O(2^N)",
+    topic: "Recursive thinking",
+    level: "Advanced",
+    xp: 350,
+    tag: "New",
+    headerBg: "bg-accent-lavender",
+    iconBg: "bg-accent-lavender",
+    challengesCleared: 1,
     challengesTotal: 3,
-    challengesCleared: 0,
-    icon: <Disc3 className="h-12 w-12 text-on-accent" aria-hidden="true" />,
+    icon: Disc3,
   },
 ];
+
+const QUICK_ACCESS_LINKS = [
+  {
+    title: "Dashboard",
+    copy: "Track mastery, XP, and study streaks.",
+    href: "/dashboard",
+    iconBg: "bg-accent-yellow",
+    icon: LayoutGrid,
+  },
+  {
+    title: "Challenge Arena",
+    copy: "Solve 15 guided challenges.",
+    href: "/challenges",
+    iconBg: "bg-accent-pink",
+    icon: Zap,
+  },
+  {
+    title: "Leaderboard",
+    copy: "Compare scores and saved work.",
+    href: "/leaderboard",
+    iconBg: "bg-accent-lavender",
+    icon: Trophy,
+  },
+] as const;
 
 function hasCompletedOnboarding(): boolean {
   if (typeof window === "undefined") return false;
@@ -155,184 +191,161 @@ export default function OverviewHubPage() {
   }, [router]);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-9">
       <HeroSection
         onLaunchLab={handleLaunchLab}
         onEnterArena={handleEnterArena}
         previewSlot={<MiniHanoiPreview />}
       />
 
+      {/* Interactive Labs Section */}
       <section
         id="case-studies-grid"
-        className="scroll-mt-20 space-y-4"
-        aria-label="Interactive Case Studies"
+        className="scroll-mt-20 space-y-3.5"
+        aria-label="Interactive Labs"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-heading text-xl font-bold text-primary md:text-2xl">
-            Interactive Case Studies
+        <div className="flex items-baseline gap-2.5">
+          <h2 className="font-display text-2xl font-bold text-primary">
+            Interactive Labs
           </h2>
-          <Link href="/challenges">
-            <Button
-              size="sm"
-              variant="secondary"
-              rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
-            >
-              All 15 Challenges
-            </Button>
+          <span className="font-mono text-xs text-secondary">5 labs</span>
+          <Link
+            href="/challenges"
+            className="ml-auto font-mono text-xs font-medium text-primary underline"
+          >
+            See all
           </Link>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {CASE_STUDIES.map((study) => {
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {INTERACTIVE_LABS.map((lab) => {
+            const TopicIcon = lab.icon;
             const percent = Math.round(
-              (study.challengesCleared / study.challengesTotal) * 100
+              (lab.challengesCleared / lab.challengesTotal) * 100
             );
+
             return (
-              <Card
-                key={study.slug}
-                className="flex flex-col justify-between gap-4 overflow-hidden p-5"
+              <Link
+                key={lab.slug}
+                href={`/case-studies/${lab.slug}`}
+                className="group flex flex-col overflow-hidden rounded-[18px] border-[2.5px] border-ink bg-surface shadow-brutal-md transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brutal-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
               >
-                <div className="space-y-4">
-                  <div
-                    className={`flex h-28 items-center justify-between rounded-xl border-2 border-[var(--border-ink)] px-5 ${study.mediaTone}`}
+                {/* Illustrated Header */}
+                <div
+                  className={`relative h-36 border-b-2 border-ink ${lab.headerBg}`}
+                >
+                  <span
+                    className={`absolute left-2.5 top-2.5 z-10 rounded-full border-[1.5px] border-ink px-2.5 py-0.5 font-mono text-[11px] font-bold text-on-accent shadow-brutal-sm ${
+                      lab.tag === "New" ? "bg-accent-mint" : "bg-accent-pink"
+                    }`}
                   >
-                    {study.icon}
-                    <div className="flex flex-col items-end gap-2">
-                      <Badge className={study.tagClass}>{study.paradigm}</Badge>
-                      <Badge className="font-mono">{study.complexity}</Badge>
-                    </div>
-                  </div>
+                    {lab.tag}
+                  </span>
 
-                  <div className="space-y-1">
-                    <h3 className="font-subheading text-lg font-bold text-primary">
-                      {study.title}
+                  {lab.completed && (
+                    <span className="absolute right-2.5 top-2.5 z-10 rounded-full border-[1.5px] border-ink bg-accent-mint px-2.5 py-0.5 font-mono text-[11px] font-bold text-on-accent">
+                      Completed
+                    </span>
+                  )}
+
+                  <LabIllustration kind={lab.kind} />
+                </div>
+
+                {/* Card Body */}
+                <div className="flex flex-1 flex-col justify-between p-3.5">
+                  <div>
+                    <h3 className="font-display text-base font-bold text-primary">
+                      {lab.title}
                     </h3>
-                    <p className="font-sans text-sm text-secondary">
-                      {study.subtitle}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between font-mono text-xs text-secondary">
-                      <span>Progress</span>
-                      <span>
-                        {study.challengesCleared} / {study.challengesTotal}
+                    <div className="mt-1.5 flex items-center gap-2 text-xs text-secondary">
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink text-on-accent ${lab.iconBg}`}
+                      >
+                        <TopicIcon className="h-3 w-3" aria-hidden={true} />
                       </span>
-                    </div>
-                    <div
-                      role="progressbar"
-                      aria-valuenow={percent}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-label={`${study.title} challenges cleared (${study.challengesCleared} of ${study.challengesTotal})`}
-                      className="h-3 w-full overflow-hidden rounded-full border-2 border-[var(--border-ink)] bg-[var(--surface-muted)]"
-                    >
-                      <div
-                        className="h-full transition-all duration-300"
-                        style={{
-                          width: `${percent}%`,
-                          backgroundColor: study.progressAccent,
-                        }}
-                      />
+                      <span className="truncate font-sans">{lab.topic}</span>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <Link href={`/case-studies/${study.slug}`} className="flex-1">
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        className="min-h-[44px] w-full justify-center"
+                  <div className="mt-4 flex items-end justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-sans text-secondary">
+                          Challenges cleared
+                        </span>
+                        <strong className="font-mono text-[11px] font-bold text-primary">
+                          {lab.challengesCleared} / {lab.challengesTotal}
+                        </strong>
+                      </div>
+                      <div
+                        role="progressbar"
+                        aria-valuenow={percent}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`${lab.title} challenges cleared`}
+                        className="h-1.5 w-full overflow-hidden rounded-full border border-ink bg-canvas"
                       >
-                        Visualizer
-                      </Button>
-                    </Link>
-                    <Link
-                      href={`/case-studies/${study.slug}?mode=challenge`}
-                      className="flex-1"
-                    >
-                      <Button
-                        size="sm"
-                        variant="primary"
-                        className="min-h-[44px] w-full justify-center"
-                      >
-                        Challenge
-                      </Button>
-                    </Link>
+                        <div
+                          className="h-full bg-accent-mint transition-all duration-300"
+                          style={{ width: `${percent}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 text-right font-mono text-xs leading-tight">
+                      <span className="block text-secondary">{lab.level}</span>
+                      <strong className="font-bold text-primary">
+                        {lab.xp} XP
+                      </strong>
+                    </div>
                   </div>
                 </div>
-              </Card>
+              </Link>
             );
           })}
         </div>
       </section>
 
-      <section className="space-y-4" aria-label="Challenge Mastery by Module">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-heading text-xl font-bold text-primary md:text-2xl">
-            Challenge Mastery by Module
+      {/* Quick Access Section */}
+      <section className="space-y-3.5" aria-label="Quick Access">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-display text-2xl font-bold text-primary">
+            Quick Access
           </h2>
-          <Link href="/challenges">
-            <Button
-              size="sm"
-              variant="secondary"
-              rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
-            >
-              Open Arena
-            </Button>
+          <Link
+            href="/dashboard"
+            className="font-mono text-xs font-medium text-primary underline"
+          >
+            See all
           </Link>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          {CASE_STUDIES.map((study) => {
-            const percent = Math.round(
-              (study.challengesCleared / study.challengesTotal) * 100
-            );
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+          {QUICK_ACCESS_LINKS.map((item) => {
+            const ItemIcon = item.icon;
             return (
               <Link
-                key={study.slug}
-                href={`/challenges?caseStudy=${study.slug}`}
-                className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                key={item.title}
+                href={item.href}
+                className="flex min-h-[88px] items-center gap-3 rounded-[17px] border-[2.5px] border-ink bg-surface p-3.5 shadow-brutal-md transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brutal-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
               >
-                <Card className="flex items-center gap-4 p-4 transition-transform hover:-translate-y-0.5">
-                  <div
-                    className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--border-ink)] ${study.mediaTone}`}
-                  >
-                    {study.icon}
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 className="truncate font-subheading text-base font-bold text-primary">
-                          {study.title}
-                        </h3>
-                        <p className="font-mono text-xs text-secondary">
-                          {study.paradigm}
-                        </p>
-                      </div>
-                      <Badge className="shrink-0 font-mono">
-                        {study.challengesCleared}/{study.challengesTotal}
-                      </Badge>
-                    </div>
-                    <div
-                      role="progressbar"
-                      aria-valuenow={percent}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      className="h-2.5 w-full overflow-hidden rounded-full border-2 border-[var(--border-ink)] bg-[var(--surface-muted)]"
-                    >
-                      <div
-                        className="h-full transition-all duration-300"
-                        style={{
-                          width: `${percent}%`,
-                          backgroundColor: study.progressAccent,
-                        }}
-                      />
-                    </div>
-                  </div>
-                </Card>
+                <span
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-ink text-on-accent ${item.iconBg}`}
+                >
+                  <ItemIcon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <strong className="block truncate font-display text-sm font-bold text-primary">
+                    {item.title}
+                  </strong>
+                  <p className="mt-0.5 truncate font-sans text-xs text-secondary">
+                    {item.copy}
+                  </p>
+                </div>
+                <ArrowRight
+                  className="h-4 w-4 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
               </Link>
             );
           })}
@@ -341,3 +354,4 @@ export default function OverviewHubPage() {
     </div>
   );
 }
+
