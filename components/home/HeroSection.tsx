@@ -1,9 +1,6 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
-import { ArrowDownRight, Cpu, Layers, Sparkles, Swords, Trophy } from 'lucide-react';
-import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 
 export interface HeroSectionProps {
   onLaunchLab: () => void;
@@ -11,25 +8,10 @@ export interface HeroSectionProps {
   previewSlot: React.ReactNode;
 }
 
-const STAT_PILLS = [
-  {
-    label: '5 Interactive Labs',
-    detail: 'Stack, Queue, Tree, BST, Hanoi',
-    bg: 'bg-accent-yellow',
-    icon: Layers,
-  },
-  {
-    label: '15 Graded Challenges',
-    detail: 'Auto-verified optimal moves',
-    bg: 'bg-accent-mint',
-    icon: Trophy,
-  },
-  {
-    label: 'Live Call Stack & Trace',
-    detail: 'Step-by-step execution',
-    bg: 'bg-accent-sky',
-    icon: Cpu,
-  },
+const HERO_PILLS = [
+  '5 Interactive Labs',
+  '15 Guided Challenges',
+  '0 Login Walls',
 ] as const;
 
 export function HeroSection({
@@ -40,82 +22,63 @@ export function HeroSection({
   return (
     <section
       aria-labelledby="hero-heading"
-      className="flex min-h-[calc(100dvh-4rem)] flex-col justify-center py-2 md:py-4"
+      className="relative overflow-hidden rounded-[24px] border-[2.5px] border-ink bg-surface p-6 shadow-brutal-lg sm:p-10 lg:p-12"
     >
-      <div className="grid grid-cols-1 items-center gap-8 rounded-3xl border-[3px] border-ink bg-surface p-5 shadow-brutal-xl sm:p-8 lg:grid-cols-[3fr_2fr] lg:gap-10 lg:p-10">
-        {/* Left Column: Copy, 3 Stat Pills, & Primary/Secondary CTAs */}
-        <div className="flex flex-col items-start gap-6">
-          <Badge
-            variant="lavender"
-            icon={<Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
+      {/* Decorative Bottom-Left Yellow Ring */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-28 -left-24 h-56 w-56 rounded-full border-[32px] border-accent-yellow opacity-90"
+      />
+
+      <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-10">
+        {/* Left Column */}
+        <div className="flex flex-col items-start">
+          <span className="inline-block rounded-full border-[1.5px] border-ink bg-surface-muted px-3 py-1.5 font-mono text-[10px] font-bold tracking-wider text-accent-indigo">
+            CS-201 // INTERACTIVE DSA LEARNING LAB
+          </span>
+
+          <h1
+            id="hero-heading"
+            className="mt-5 font-display text-4xl font-bold leading-[0.98] tracking-[-2px] text-primary sm:text-5xl xl:text-[64px]"
           >
-            Interactive DSA Workbench
-          </Badge>
+            See Algorithms Think.
+            <br />
+            <span className="text-accent-indigo">Step by Step.</span>
+          </h1>
 
-          <div className="space-y-4">
-            <h1
-              id="hero-heading"
-              className="font-display text-3xl font-extrabold tracking-tight text-primary sm:text-4xl xl:text-5xl"
-            >
-              See Data Structures{' '}
-              <span className="inline-block rounded-2xl border-2 border-ink bg-accent-lime px-3 py-0.5 text-on-accent shadow-brutal-sm">
-                Think
-              </span>{' '}
-              One Step at a Time.
-            </h1>
-
-            <p className="max-w-2xl font-sans text-base leading-relaxed text-secondary sm:text-lg">
-              Manipulate LIFO parking stacks, FIFO toll queues, binary tree traversals,
-              BST rotations, and recursive Towers of Hanoi with live memory frames and
-              instant challenge grading.
-            </p>
-          </div>
-
-          {/* 3 Tactile Stat Pills */}
-          <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
-            {STAT_PILLS.map(({ label, detail, bg, icon: Icon }) => (
-              <div
-                key={label}
-                className={`flex items-start gap-2.5 rounded-2xl border-2 border-ink p-3 text-on-accent shadow-brutal-sm ${bg}`}
+          {/* 3 Compact Pill Chips */}
+          <div className="mt-6 flex flex-wrap gap-2">
+            {HERO_PILLS.map((pill) => (
+              <span
+                key={pill}
+                className="rounded-full border-[1.5px] border-ink bg-canvas px-3 py-1.5 font-subheading text-xs font-semibold text-primary"
               >
-                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-ink bg-surface text-primary">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <p className="font-subheading text-xs font-extrabold leading-tight">
-                    {label}
-                  </p>
-                  <p className="mt-0.5 font-mono text-[11px] font-semibold opacity-85">
-                    {detail}
-                  </p>
-                </div>
-              </div>
+                {pill}
+              </span>
             ))}
           </div>
 
           {/* Primary & Secondary CTAs */}
-          <div className="flex w-full flex-col gap-3 pt-1 sm:w-auto sm:flex-row sm:flex-wrap">
-            <Button
-              size="lg"
-              variant="primary" className="bg-[var(--accent-lime)] text-[var(--text-on-accent)]"
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
               onClick={onLaunchLab}
-              rightIcon={<ArrowDownRight className="h-5 w-5" aria-hidden="true" />}
+              className="min-h-[42px] rounded-full border-2 border-ink bg-accent-lime px-5 py-2 font-subheading text-xs font-semibold text-on-accent shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
             >
               Launch Learning Lab
-            </Button>
+            </button>
 
-            <Button
-              size="lg"
-              variant="surface"
+            <button
+              type="button"
               onClick={onEnterArena}
-              leftIcon={<Swords className="h-5 w-5" aria-hidden="true" />}
+              className="min-h-[42px] rounded-full border-2 border-ink bg-surface px-5 py-2 font-subheading text-xs font-semibold text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
             >
               Enter Challenge Arena
-            </Button>
+            </button>
           </div>
         </div>
 
-        {/* Right Column: Live MiniHanoiPreview Slot */}
+        {/* Right Column: Tilted Demo Window Slot */}
         <div className="min-w-0 w-full">{previewSlot}</div>
       </div>
     </section>

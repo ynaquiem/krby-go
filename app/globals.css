@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 :root, [data-theme="light"] {
   --bg-backdrop: #EFEFEF;
@@ -148,3 +148,4 @@ body {
 @supports not selector(::-webkit-scrollbar) {
   * { scrollbar-width: thin; scrollbar-color: var(--border-ink) transparent; }
 }
+

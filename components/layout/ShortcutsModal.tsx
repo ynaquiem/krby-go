@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useId, useRef } from 'react';
 import { Keyboard, X } from 'lucide-react';
@@ -26,8 +26,8 @@ const DEFAULT_SHORTCUT_GROUPS: ShortcutGroup[] = [
     category: 'Execution Timeline',
     items: [
       { keys: ['Space'], description: 'Play or pause trace playback' },
-      { keys: ['←'], description: 'Step backward one operation' },
-      { keys: ['→'], description: 'Step forward one operation' },
+      { keys: ['â†'], description: 'Step backward one operation' },
+      { keys: ['â†’'], description: 'Step forward one operation' },
       { keys: ['Home'], description: 'Jump to initial state' },
       { keys: ['End'], description: 'Jump to final trace step' },
       { keys: ['R'], description: 'Reset current execution trace' },
@@ -173,6 +173,7 @@ export function ShortcutsModal({
 
         <div className="flex justify-end border-t-[3px] border-ink bg-surface-muted px-5 py-3.5">
           <Button variant="primary" className="bg-[var(--accent-lime)] text-[var(--text-on-accent)]" onClick={onClose}>
+            Got it
           </Button>
         </div>
       </div>
