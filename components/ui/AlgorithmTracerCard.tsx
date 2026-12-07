@@ -20,8 +20,8 @@ export interface AlgorithmTracerCardProps {
 }
 
 /**
- * Shows the code for the current operation and highlights the line that the
- * current trace step is executing. Controlled: it holds no step state.
+- Shows the code for the current operation and highlights the line that the
+- current trace step is executing. Controlled: it holds no step state.
  */
 export function AlgorithmTracerCard({
   lines,
@@ -45,16 +45,17 @@ export function AlgorithmTracerCard({
     if (!box || !row) return;
     const target = row.offsetTop - box.clientHeight / 2 + row.clientHeight / 2;
     box.scrollTop = Math.max(0, target);
+    box.scrollLeft = 0;
   }, [activeIndex]);
 
   return (
     <Card accentTop="mint" className={`space-y-4 ${className}`}>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Code2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <h3 className="font-subheading truncate text-base font-semibold">{title}</h3>
+          <h3 className="font-subheading text-base font-semibold">{title}</h3>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <Badge variant="muted">{language}</Badge>
           {isExecuting ? (
             <Badge variant="lime">Executing</Badge>
@@ -76,7 +77,7 @@ export function AlgorithmTracerCard({
               key={i}
               ref={isActive ? activeRef : undefined}
               aria-current={isActive ? "step" : undefined}
-              className={`flex items-stretch gap-2 pr-3 font-mono text-xs sm:text-sm ${
+              className={`flex min-w-full w-max items-stretch gap-2 pr-4 font-mono text-xs sm:text-sm ${
                 isActive
                   ? "border-y-2 border-ink bg-accent-yellow font-bold text-on-accent"
                   : "text-primary"
