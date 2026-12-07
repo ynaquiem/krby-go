@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -43,16 +43,26 @@ export interface SidebarProps {
   onProfileClick?: () => void;
 }
 
-const NAV_LINKS = [
-  { label: 'Overview Hub', href: '/', icon: Compass },
-  { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { label: 'Challenge Arena', href: '/challenges', icon: Swords },
-  { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
-  { label: 'Stack Garage', href: '/case-studies/stack-parking', icon: Car },
-  { label: 'Queue Lane', href: '/case-studies/queue-parking', icon: Route },
-  { label: 'Binary Tree', href: '/case-studies/binary-tree', icon: Binary },
-  { label: 'Search Tree (BST)', href: '/case-studies/bst', icon: GitFork },
-  { label: 'Towers of Hanoi', href: '/case-studies/hanoi', icon: Disc3 },
+const NAV_GROUPS = [
+  {
+    heading: 'Explore',
+    links: [
+      { label: 'Overview Hub', href: '/', icon: Compass },
+      { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+      { label: 'Challenge Arena', href: '/challenges', icon: Swords },
+      { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
+    ],
+  },
+  {
+    heading: 'Interactive Labs',
+    links: [
+      { label: 'Stack Garage', href: '/case-studies/stack-parking', icon: Car },
+      { label: 'Queue Lane', href: '/case-studies/queue-parking', icon: Route },
+      { label: 'Binary Tree', href: '/case-studies/binary-tree', icon: Binary },
+      { label: 'Search Tree (BST)', href: '/case-studies/bst', icon: GitFork },
+      { label: 'Towers of Hanoi', href: '/case-studies/hanoi', icon: Disc3 },
+    ],
+  },
 ];
 
 const LATEST_LEARNED: {
@@ -89,6 +99,12 @@ const LATEST_LEARNED: {
   },
 ];
 
+interface PillIndicator {
+  top: number;
+  height: number;
+  visible: boolean;
+  animate: boolean;
+}
 // Added: replaces the hardcoded Maya Chen / Noah Kim / You rows with live data.
 // Avatar colours are assigned by rank, since the API has no colour field.
 const AVATAR_BGS = ['bg-accent-pink', 'bg-accent-lavender', 'bg-accent-yellow'];
@@ -144,12 +160,59 @@ export function Sidebar({
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
+  const navRef = useRef<HTMLElement | null>(null);
+  const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const hasMeasuredRef = useRef(false);
+
+  const [activeIndicator, setActiveIndicator] = useState<PillIndicator>({
+    top: 0,
+    height: 42,
+    visible: false,
+    animate: false,
+  });
+
+  const [hoverIndicator, setHoverIndicator] = useState<PillIndicator>({
+    top: 0,
+    height: 42,
+    visible: false,
+    animate: false,
+  });
+
   const isHydrated = useHydrated();
   const storedProfile = useSyncExternalStore(
     subscribeProfileStore,
     readStoredProfile,
     () => null
   );
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const updateActiveIndicator = (shouldAnimate: boolean) => {
+      const activeEl = linkRefs.current[pathname];
+      if (!activeEl) {
+        setActiveIndicator((prev) => ({ ...prev, visible: false }));
+        return;
+      }
+
+      setActiveIndicator({
+        top: activeEl.offsetTop,
+        height: activeEl.offsetHeight,
+        visible: true,
+        animate: shouldAnimate,
+      });
+    };
+
+    updateActiveIndicator(hasMeasuredRef.current);
+    hasMeasuredRef.current = true;
+
+    const navEl = navRef.current;
+    if (!navEl || typeof ResizeObserver === 'undefined') return;
+
+    const observer = new ResizeObserver(() => updateActiveIndicator(true));
+    observer.observe(navEl);
+    return () => observer.disconnect();
+  }, [pathname, isCollapsed, isOpen]);
 
   if (!isOpen) return null;
 
@@ -165,13 +228,34 @@ export function Sidebar({
     openNicknameModal(mode);
   };
 
+  const handleLinkMouseEnter = (href: string) => {
+    if (href === pathname) {
+      setHoverIndicator((prev) => ({ ...prev, visible: false }));
+      return;
+    }
+
+    const hoveredEl = linkRefs.current[href];
+    if (!hoveredEl) return;
+
+    setHoverIndicator((prev) => ({
+      top: hoveredEl.offsetTop,
+      height: hoveredEl.offsetHeight,
+      visible: true,
+      animate: prev.visible,
+    }));
+  };
+
+  const handleNavMouseLeave = () => {
+    setHoverIndicator((prev) => ({ ...prev, visible: false, animate: false }));
+  };
+
   return (
     <>
       {/* Mobile Backdrop */}
       <div
         onClick={onClose}
         aria-hidden="true"
-        className="fixed inset-0 z-30 bg-black/50 md:hidden"
+        className="fixed inset-0 z-30 bg-black/50 transition-opacity duration-200 md:hidden"
       />
 
       <aside
@@ -189,7 +273,7 @@ export function Sidebar({
             href="/"
             onClick={onClose}
             aria-label="DSA.LAB Home"
-            className="font-display text-2xl font-bold leading-none tracking-tight text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+            className="rounded-lg font-display text-2xl font-bold leading-none tracking-tight text-primary transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
           >
             {isCollapsed ? (
               <>
@@ -211,7 +295,7 @@ export function Sidebar({
             type="button"
             onClick={() => setIsCollapsed((prev) => !prev)}
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden h-7 w-7 items-center justify-center rounded-full border-2 border-ink bg-surface-muted text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo md:flex"
+            className="hidden h-7 w-7 items-center justify-center rounded-full border-2 border-ink bg-surface-muted text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-accent-yellow/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo md:flex"
           >
             {isCollapsed ? (
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -226,41 +310,96 @@ export function Sidebar({
               type="button"
               onClick={onClose}
               aria-label="Close navigation menu"
-              className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-ink bg-surface-muted text-primary shadow-brutal-sm transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo md:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-ink bg-surface-muted text-primary shadow-brutal-sm transition hover:bg-accent-yellow/40 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo md:hidden"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
         </div>
 
-        {/* Unified Navigation Links */}
+        {/* Grouped Navigation Links */}
         <nav
+          ref={navRef}
+          onMouseLeave={handleNavMouseLeave}
           aria-label="Sidebar Navigation"
-          className="flex flex-1 flex-col gap-1.5 overflow-y-auto pb-1 pr-1"
+          className="relative flex flex-1 flex-col gap-5 overflow-y-auto pb-1 pr-1"
         >
-          {NAV_LINKS.map(({ label, href, icon: Icon }) => {
-            const isActive = pathname === href;
-            return (
-              <Link
-                key={href}
-                href={href}
-                onClick={onClose}
-                title={isCollapsed ? label : undefined}
-                aria-label={isCollapsed ? label : undefined}
-                aria-current={isActive ? 'page' : undefined}
-                className={`flex min-h-[42px] items-center rounded-full border-2 py-2 font-subheading text-[13px] font-semibold leading-5 text-primary transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
-                  isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3'
-                } ${
-                  isActive
-                    ? 'border-ink bg-surface-muted shadow-brutal-sm'
-                    : 'border-transparent hover:bg-surface-muted/60'
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0 stroke-[2]" aria-hidden="true" />
-                {!isCollapsed && <span className="truncate">{label}</span>}
-              </Link>
-            );
-          })}
+          {/* Gliding Hover Highlight Pill */}
+          <div
+            aria-hidden="true"
+            style={{
+              transform: `translateY(${hoverIndicator.top}px)`,
+              height: `${hoverIndicator.height}px`,
+            }}
+            className={`pointer-events-none absolute left-0 right-1 top-0 z-[1] rounded-full border-2 border-ink/25 bg-surface-muted/70 ${
+              hoverIndicator.animate
+                ? 'transition-[transform,height,opacity] duration-200 ease-out'
+                : 'transition-opacity duration-150'
+            } ${hoverIndicator.visible ? 'opacity-100' : 'opacity-0'}`}
+          />
+
+          {/* Gliding Active Pill */}
+          <div
+            aria-hidden="true"
+            style={{
+              transform: `translateY(${activeIndicator.top}px)`,
+              height: `${activeIndicator.height}px`,
+            }}
+            className={`pointer-events-none absolute left-0 right-1 top-0 z-[2] rounded-full border-2 border-ink bg-surface-muted shadow-brutal-sm ${
+              activeIndicator.animate
+                ? 'transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                : ''
+            } ${activeIndicator.visible ? 'opacity-100' : 'opacity-0'}`}
+          />
+
+          {NAV_GROUPS.map((group, groupIdx) => (
+            <div
+              key={group.heading}
+              className={`flex flex-col gap-1.5 ${
+                isCollapsed && groupIdx > 0 ? 'border-t-2 border-ink/15 pt-3' : ''
+              }`}
+            >
+              {!isCollapsed && (
+                <p className="px-3 font-mono text-xs font-bold tracking-wider text-secondary uppercase">
+                  {group.heading}
+                </p>
+              )}
+              {group.links.map(({ label, href, icon: Icon }) => {
+                const isActive = pathname === href;
+                return (
+                  <Link
+                    key={href}
+                    ref={(el) => {
+                      linkRefs.current[href] = el;
+                    }}
+                    href={href}
+                    onClick={onClose}
+                    onMouseEnter={() => handleLinkMouseEnter(href)}
+                    title={isCollapsed ? label : undefined}
+                    aria-label={isCollapsed ? label : undefined}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`group relative z-10 flex min-h-[42px] items-center rounded-full border-2 border-transparent py-2 font-subheading text-sm font-semibold leading-5 text-primary transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
+                      isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3'
+                    }`}
+                  >
+                    <Icon
+                      className={`h-4 w-4 shrink-0 stroke-[2.2] transition-transform duration-200 ${
+                        isActive
+                          ? 'scale-105 text-primary'
+                          : 'text-secondary group-hover:scale-110 group-hover:text-primary'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {!isCollapsed && (
+                      <span className="truncate transition-transform duration-200 group-hover:translate-x-0.5">
+                        {label}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         {/* Bottom Profile Pill & Theme Toggle */}
@@ -279,19 +418,19 @@ export function Sidebar({
                 onClick={() => handleProfileAction('rename')}
                 aria-label={`Player ${activeName} — Edit nickname`}
                 title={`${activeName} (Edit nickname)`}
-                className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-ink bg-canvas shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+                className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-ink bg-canvas shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted/70 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
               >
                 <AvatarBadge seed={activeSeed} name={activeName} size="sm" />
               </button>
             ) : (
-              <div className="flex min-h-[54px] items-center justify-between gap-2 rounded-2xl border-2 border-ink bg-canvas px-2.5 py-1.5 shadow-brutal-sm">
+              <div className="flex min-h-[54px] items-center justify-between gap-2 rounded-2xl border-2 border-ink bg-canvas px-2.5 py-1.5 shadow-brutal-sm transition hover:bg-surface-muted/50">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <AvatarBadge seed={activeSeed} name={activeName} size="sm" />
                   <div className="min-w-0">
-                    <p className="truncate font-subheading text-xs font-bold leading-4 text-primary">
+                    <p className="truncate font-subheading text-sm font-bold leading-5 text-primary">
                       {activeName}
                     </p>
-                    <p className="truncate font-sans text-[10px] text-secondary">
+                    <p className="truncate font-sans text-xs text-secondary">
                       Player profile
                     </p>
                   </div>
@@ -300,7 +439,7 @@ export function Sidebar({
                   type="button"
                   onClick={() => handleProfileAction('rename')}
                   aria-label="Edit nickname"
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-ink bg-surface text-primary transition hover:bg-accent-yellow hover:text-on-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-ink bg-surface text-primary transition hover:-translate-y-0.5 hover:bg-accent-yellow hover:text-on-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
                 >
                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -311,19 +450,19 @@ export function Sidebar({
               type="button"
               onClick={() => handleProfileAction('welcome')}
               aria-label="Choose a nickname"
-              className={`group flex min-h-[54px] w-full items-center rounded-2xl border-2 border-ink bg-canvas text-left text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
+              className={`group flex min-h-[54px] w-full items-center rounded-2xl border-2 border-ink bg-canvas text-left text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted/70 active:translate-x-0 active:translate-y-0 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
                 isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5 py-1.5'
               }`}
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-accent-lime text-on-accent">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-accent-lime text-on-accent transition-transform duration-200 group-hover:scale-105">
                 <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
               </span>
               {!isCollapsed && (
                 <div className="min-w-0 flex-1">
-                  <span className="block truncate font-subheading text-xs font-bold text-primary">
+                  <span className="block truncate font-subheading text-sm font-bold text-primary">
                     Choose a nickname
                   </span>
-                  <span className="block truncate font-sans text-[10px] text-secondary">
+                  <span className="block truncate font-sans text-xs text-secondary">
                     Set up your player profile
                   </span>
                 </div>
@@ -373,7 +512,7 @@ function RightRail({
       className="hidden w-[310px] shrink-0 flex-col gap-6 border-l-2 border-ink bg-surface px-5 py-6 xl:flex"
     >
       {/* Profile Header */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 rounded-2xl p-1.5 transition hover:bg-surface-muted/60">
         <AvatarBadge seed={avatarSeed} name={playerName} size="md" />
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-display text-sm font-bold text-primary">
@@ -397,7 +536,7 @@ function RightRail({
           </h3>
           <Link
             href="/"
-            className="font-mono text-[10px] font-medium text-primary underline"
+            className="rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary underline transition hover:bg-surface-muted hover:text-accent-indigo"
           >
             See all
           </Link>
@@ -406,7 +545,7 @@ function RightRail({
         {/* Featured Latest Card */}
         <Link
           href="/case-studies/hanoi"
-          className="block overflow-hidden rounded-2xl border-[2.5px] border-ink bg-surface-muted shadow-brutal-md transition hover:-translate-x-0.5 hover:-translate-y-0.5"
+          className="group block overflow-hidden rounded-2xl border-[2.5px] border-ink bg-surface-muted shadow-brutal-md transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface hover:shadow-brutal-lg"
         >
           <div className="relative h-32 border-b-2 border-ink bg-accent-coral">
             <span className="absolute left-2.5 top-2.5 z-10 rounded-full border border-ink bg-accent-pink px-2.5 py-0.5 font-mono text-[10px] font-bold text-on-accent shadow-brutal-sm">
@@ -417,7 +556,7 @@ function RightRail({
           <div className="space-y-2 p-3">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="truncate font-display text-sm font-bold text-primary">
+                <p className="truncate font-display text-sm font-bold text-primary transition-colors group-hover:text-accent-indigo">
                   Towers of Hanoi
                 </p>
                 <p className="truncate font-sans text-xs text-secondary">
@@ -438,15 +577,18 @@ function RightRail({
             <Link
               key={item.slug}
               href={`/case-studies/${item.slug}`}
-              className="flex items-center gap-2.5 rounded-xl border-2 border-ink bg-canvas p-1.5 transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brutal-sm"
+              className="group flex items-center gap-2.5 rounded-xl border-2 border-ink bg-canvas p-1.5 transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted/80 hover:shadow-brutal-sm"
             >
               <div
                 className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-ink ${item.tone}`}
               >
-                <LabIllustration kind={item.kind} className="h-full w-full scale-125" />
+                <LabIllustration
+                  kind={item.kind}
+                  className="h-full w-full scale-125 transition-transform duration-200 group-hover:scale-135"
+                />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-subheading text-xs font-bold text-primary">
+                <p className="truncate font-subheading text-xs font-bold text-primary transition-colors group-hover:text-accent-indigo">
                   {item.title}
                 </p>
                 <p className="truncate font-sans text-[11px] text-secondary">
@@ -477,7 +619,7 @@ function RightRail({
           </h3>
           <Link
             href="/leaderboard"
-            className="font-mono text-[10px] font-medium text-primary underline"
+            className="rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary underline transition hover:bg-surface-muted hover:text-accent-indigo"
           >
             See all
           </Link>
@@ -491,10 +633,10 @@ function RightRail({
           {topLearners.map((row) => (
             <div
               key={row.rank}
-              className={`flex h-9 items-center gap-2 text-xs ${
+              className={`flex h-9 items-center gap-2 rounded-xl text-xs transition ${
                 row.isYou
-                  ? 'mt-1.5 rounded-xl border-2 border-ink bg-accent-lime px-2 text-on-accent'
-                  : 'px-1 text-primary'
+                  ? 'mt-1.5 border-2 border-ink bg-accent-lime px-2 text-on-accent hover:brightness-95'
+                  : 'px-2 text-primary hover:bg-surface-muted/75'
               }`}
             >
               <span className="w-3 font-mono text-[10px] font-bold">{row.rank}</span>
@@ -569,6 +711,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-backdrop px-0 py-0 md:px-6 md:py-7 lg:px-10">
+      <style>{`
+        @keyframes tabContentEnter {
+          from {
+            opacity: 0;
+            transform: translateY(8px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        .tab-content-transition {
+          animation: tabContentEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .tab-content-transition {
+            animation: none;
+          }
+        }
+      `}</style>
+
       {/* Decorative Backdrop Shapes */}
       <div
         aria-hidden="true"
@@ -584,7 +747,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b-[3px] border-ink bg-surface px-4 md:hidden">
           <Link
             href="/"
-            className="font-display text-xl font-bold text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+            className="font-display text-xl font-bold text-primary transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
           >
             <span>DSA</span>
             <span className="text-accent-indigo">.</span>
@@ -595,7 +758,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label="Open navigation menu"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border-2 border-ink bg-surface-muted text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border-2 border-ink bg-surface-muted text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-accent-yellow/40 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -609,13 +772,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 href="/"
                 aria-label="Back to Overview Hub"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-accent-yellow/40"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </Link>
               <form
                 onSubmit={handleSearchSubmit}
-                className="flex h-10 flex-1 items-center rounded-full border-2 border-ink bg-surface px-4"
+                className="flex h-10 flex-1 items-center rounded-full border-2 border-ink bg-surface px-4 transition hover:bg-surface-muted/50 focus-within:bg-canvas focus-within:shadow-brutal-sm"
               >
                 <input
                   type="search"
@@ -630,7 +793,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           )}
 
-          {children}
+          <div key={pathname} className="tab-content-transition">
+            {children}
+          </div>
         </main>
 
         {!isOverviewHub && (
@@ -638,9 +803,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </div>
 
-      <p className="relative z-10 mt-4 hidden text-center font-mono text-[10px] font-bold tracking-[1.5px] text-secondary md:block">
-        INTERACTIVE DSA LAB · PRACTICE. VISUALIZE. MASTER.
-      </p>
+      <footer className="relative z-10 mt-4 hidden text-center text-xs font-medium tracking-normal text-secondary [font-family:var(--font-jakarta),sans-serif] md:block">
+        {"\u00A9 2026 DSA.LAB. All rights reserved."}
+      </footer>
 
       <WelcomeNicknameModal />
     </div>
