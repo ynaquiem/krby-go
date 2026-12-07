@@ -103,7 +103,6 @@ export function ProofModal({
         onClick={(event) => event.stopPropagation()}
         className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border-[3px] border-ink bg-surface text-primary shadow-brutal-lg"
       >
-        <div className="h-2.5 w-full border-b-2 border-ink bg-accent-mint" aria-hidden="true" />
 
         <div className="flex items-center justify-between gap-3 border-b-[3px] border-ink px-5 py-4">
           <div className="flex items-center gap-2.5">

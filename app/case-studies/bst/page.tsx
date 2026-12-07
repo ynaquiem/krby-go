@@ -1,4 +1,5 @@
-﻿'use client';
+'use client';
+import { createPortal } from 'react-dom';
 
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -604,7 +605,20 @@ function BstWorkbenchContent() {
         }}
         theoryConfig={theoryConfig}
       />
-      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+      {toast &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className={
+              toast.type === 'error'
+                ? 'fixed inset-0 z-[9999] flex items-center justify-center bg-white/45 p-4 backdrop-blur-sm dark:bg-black/25'
+                : 'pointer-events-none fixed top-1/2 left-1/2 z-[9999] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 justify-center [&>*]:pointer-events-auto'
+            }
+          >
+            <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />
+          </div>,
+          document.body
+        )}
     </>
   );
 }

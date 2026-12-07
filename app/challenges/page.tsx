@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -190,13 +190,10 @@ export default function GuidedChallengeArenaPage() {
     <div className="space-y-6">
       {/* Page Intro */}
       <header className="space-y-1.5">
-        <span className="font-mono text-[10px] font-bold tracking-[1.7px] text-accent-indigo uppercase">
-          TEST YOUR LOGIC
-        </span>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-primary md:text-4xl">
+        <h1 className="font-display text-3xl font-extrabold uppercase tracking-tight text-primary md:text-4xl">
           Challenge Arena
         </h1>
-        <p className="max-w-xl font-sans text-xs leading-relaxed text-secondary md:text-sm">
+        <p className="max-w-xl font-sans text-sm leading-relaxed text-secondary">
           Short, focused problems designed to stretch your algorithmic thinking.
         </p>
       </header>
@@ -215,14 +212,14 @@ export default function GuidedChallengeArenaPage() {
               type="button"
               aria-pressed={isActive}
               onClick={() => setFilter(label)}
-              className={`inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-ink px-3.5 py-1.5 font-subheading text-xs font-semibold transition ${
+              className={`inline-flex min-h-[42px] items-center gap-2 rounded-full border-2 border-ink px-4 py-1.5 font-subheading text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
                 isActive
                   ? 'bg-accent-lime text-on-accent shadow-brutal-sm'
                   : 'bg-surface text-primary hover:bg-surface-muted'
               }`}
             >
               <span>{label}</span>
-              <span className="font-mono text-[10px] font-bold">{count}</span>
+              <span className="font-mono text-xs font-bold">{count}</span>
             </button>
           );
         })}
@@ -243,23 +240,23 @@ export default function GuidedChallengeArenaPage() {
                 {item.number}
               </span>
               <div className="min-w-0 flex-1">
-                <span className="block font-sans text-[11px] text-secondary">
+                <span className="block font-sans text-[13px] font-medium text-secondary">
                   {item.labName}
                 </span>
-                <h2 className="mt-0.5 font-display text-sm font-bold text-primary">
+                <h2 className="mt-0.5 font-display text-base font-bold tracking-tight text-primary">
                   {item.title}
                 </h2>
               </div>
             </div>
 
             <footer className="mt-4 flex items-center gap-2 pl-[52px]">
-              <code className="rounded-full border border-ink px-2.5 py-0.5 font-mono text-[10px] font-bold text-primary">
+              <code className="rounded-full border-[1.5px] border-ink px-3 py-0.5 font-mono text-xs font-bold text-primary">
                 {item.tier}
               </code>
-              <strong className="ml-auto font-mono text-xs font-bold text-primary">
+              <strong className="ml-auto font-mono text-[13px] font-bold text-primary">
                 {item.xp} XP
               </strong>
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink bg-accent-lime text-on-accent transition group-hover:scale-105">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-accent-lime text-on-accent transition group-hover:scale-105">
                 <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
               </span>
             </footer>
