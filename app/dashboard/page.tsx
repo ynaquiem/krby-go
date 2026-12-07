@@ -9,10 +9,13 @@ import {
   GitFork,
   Route,
   Search,
-  Trophy,
   Zap,
 } from 'lucide-react';
 import type { ModuleProgressPoint } from '@/components/dashboard/LabProgressChart';
+// LIVE DATA: new imports for learner state + hydration gate
+import { useHydrated } from '@/components/layout/WelcomeNicknameModal';
+import { useLearnerProgress } from '@/hooks/useLearnerProgress';
+import type { ChallengeCompletionRecord, OfflineTreeRecord } from '@/hooks/learnerStore';
 
 export interface DashboardModuleRecord extends ModuleProgressPoint {
   category: 'linear' | 'trees' | 'recursion';
@@ -84,53 +87,90 @@ const MASTERY_BADGES = [
   },
 ] as const;
 
-const ACTIVITY_ITEMS = [
-  {
-    title: 'Completed',
-    detail: 'Stack Garage',
-    metric: '+120 XP',
-    bg: 'bg-accent-lavender',
-    icon: Zap,
-  },
-  {
-    title: 'Personal best',
-    detail: 'Towers of Hanoi',
-    metric: '31 moves',
-    bg: 'bg-accent-yellow',
-    icon: Trophy,
-  },
-  {
-    title: 'Challenge solved',
-    detail: 'Mirror the Tree',
-    metric: '+240 XP',
-    bg: 'bg-accent-mint',
-    icon: Zap,
-  },
-  {
-    title: 'Saved tree',
-    detail: 'Balanced BST',
-    metric: '12 nodes',
-    bg: 'bg-accent-pink',
-    icon: GitFork,
-  },
-] as const;
+// LIVE DATA: replaces the hardcoded ACTIVITY_ITEMS array
+interface FeedItem {
+  id: string;
+  kind: 'challenge' | 'tree';
+  title: string;
+  detail: string;
+  metric: string;
+  at: string;
+}
+
+function buildActivityFeed(
+  completions: ChallengeCompletionRecord[],
+  trees: OfflineTreeRecord[]
+): FeedItem[] {
+  const items: FeedItem[] = [
+    ...completions.map((c) => ({
+      id: `c-${c.challengeId}-${c.completedAt}`,
+      kind: 'challenge' as const,
+      title: 'Challenge solved',
+      detail: c.challengeId,
+      metric: `+${c.xpEarned} XP`,
+      at: c.completedAt,
+    })),
+    ...trees.map((t) => ({
+      id: `t-${t.id}`,
+      kind: 'tree' as const,
+      title: 'Saved tree',
+      detail: t.caseStudy,
+      metric: 'saved',
+      at: t.savedAt,
+    })),
+  ];
+  return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20);
+}
+
+// LIVE DATA: skeleton shown until localStorage is hydrated (no SSR flicker)
+function DashboardSkeleton() {
+  return (
+    <div aria-busy="true" className="space-y-6">
+      <span className="sr-only">Loading dashboard</span>
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div
+            key={i}
+            className="h-24 animate-pulse rounded-[17px] border-[2.5px] border-ink/30 bg-surface-muted"
+          />
+        ))}
+      </div>
+      <div className="h-64 animate-pulse rounded-[18px] border-[2.5px] border-ink/30 bg-surface-muted" />
+    </div>
+  );
+}
 
 export default function DashboardPage() {
   const [chartLab, setChartLab] = useState<ChartLabKey>('Stack');
   const [activitySearch, setActivitySearch] = useState('');
 
+  // LIVE DATA: learner state from the store
+  const isHydrated = useHydrated();
+  const { profile, getCachedTrees } = useLearnerProgress();
+  const { xp, streakDays, challengeCompletions } = profile;
+
+  // LIVE DATA: replays are appended, so count unique challenge IDs (was hardcoded 9 / 15)
+  const TOTAL_CHALLENGES = 15;
+  const completedCount = new Set(challengeCompletions.map((c) => c.challengeId)).size;
+  const masteryPct = Math.round((completedCount / TOTAL_CHALLENGES) * 100);
+
+  const feed = useMemo(
+    () => buildActivityFeed(challengeCompletions, [...getCachedTrees()]),
+    [challengeCompletions, getCachedTrees]
+  );
+  
   const filteredActivities = useMemo(() => {
     const q = activitySearch.trim().toLowerCase();
-    if (!q) return ACTIVITY_ITEMS;
-    return ACTIVITY_ITEMS.filter(
-      (item) =>
-        item.title.toLowerCase().includes(q) ||
-        item.detail.toLowerCase().includes(q) ||
-        item.metric.toLowerCase().includes(q)
+    if (!q) return feed;
+    return feed.filter((item) =>
+      `${item.title} ${item.detail} ${item.metric}`.toLowerCase().includes(q)
     );
-  }, [activitySearch]);
+  }, [feed, activitySearch]);
 
   const activeChart = CHART_PATHS[chartLab];
+
+  // LIVE DATA: wait for hydration before rendering real numbers
+  if (!isHydrated) return <DashboardSkeleton />;
 
   return (
     <div className="space-y-6">
@@ -156,10 +196,12 @@ export default function DashboardPage() {
           />
           <p className="font-sans text-sm font-medium text-secondary">Mastery</p>
           <strong className="mt-1.5 block font-mono text-2xl font-bold text-primary">
-            9 / 15
+            {/* LIVE DATA: was "9 / 15" */}
+            {completedCount} / {TOTAL_CHALLENGES}
           </strong>
-          <small className="mt-1 block font-mono text-[13px] font-bold text-accent-indigo">
-            60% complete
+          <small className="mt-1 block font-mono text-[10px] font-bold text-accent-indigo">
+            {/* LIVE DATA: was "60% complete" */}
+            {masteryPct}% complete
           </small>
         </article>
 
@@ -170,10 +212,13 @@ export default function DashboardPage() {
           />
           <p className="font-sans text-sm font-medium text-secondary">Total XP</p>
           <strong className="mt-1.5 block font-mono text-2xl font-bold text-primary">
-            3,260
+            {/* LIVE DATA: was "3,260" */}
+            {xp.toLocaleString('en-US')}
           </strong>
-          <small className="mt-1 block font-mono text-[13px] font-bold text-accent-indigo">
-            Top 12%
+          <small className="mt-1 block font-mono text-[10px] font-bold text-accent-indigo">
+            {/* LIVE DATA: was "Top 12%" (no live source yet) */}
+            {challengeCompletions.length}{' '}
+            {challengeCompletions.length === 1 ? 'completion' : 'completions'}
           </small>
         </article>
 
@@ -184,10 +229,12 @@ export default function DashboardPage() {
           />
           <p className="font-sans text-sm font-medium text-secondary">Daily Study Streak</p>
           <strong className="mt-1.5 block font-mono text-2xl font-bold text-primary">
-            7 days
+            {/* LIVE DATA: was "7 days" */}
+            {streakDays} {streakDays === 1 ? 'day' : 'days'}
           </strong>
-          <small className="mt-1 block font-mono text-[13px] font-bold text-accent-indigo">
-            Personal best
+          <small className="mt-1 block font-mono text-[10px] font-bold text-accent-indigo">
+            {/* LIVE DATA: was "Personal best" */}
+            {profile.lastActiveDate ? `Last active ${profile.lastActiveDate}` : 'Start today'}
           </small>
         </article>
       </section>
@@ -357,15 +404,19 @@ export default function DashboardPage() {
         </div>
 
         <div className="divide-y divide-ink/15">
+          {/* LIVE DATA: rows now come from learner completions + saved trees */}
           {filteredActivities.map((item) => {
-            const ActivityIcon = item.icon;
+            const isTree = item.kind === 'tree';
+            const ActivityIcon = isTree ? GitFork : Zap;
             return (
               <div
-                key={`${item.title}-${item.detail}`}
+                key={item.id}
                 className="flex min-h-[48px] items-center gap-3 py-2"
               >
                 <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-ink text-on-accent ${item.bg}`}
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-ink text-on-accent ${
+                    isTree ? 'bg-accent-pink' : 'bg-accent-mint'
+                  }`}
                 >
                   <ActivityIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
@@ -385,7 +436,9 @@ export default function DashboardPage() {
           })}
           {filteredActivities.length === 0 && (
             <p className="py-4 text-center font-sans text-xs text-secondary">
-              No matching activity.
+              {feed.length === 0
+                ? 'No activity yet. Try a challenge!'
+                : 'No matching activity.'}
             </p>
           )}
         </div>
