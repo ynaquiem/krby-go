@@ -58,8 +58,8 @@ function formatValue(value: string | number | boolean | null): string {
 }
 
 /**
- * Live memory view for one trace step. Pure and presentational: pass the
- * step's memoryFrames and it re-renders in sync with the scrubber.
+- Live memory view for one trace step. Pure and presentational: pass the
+- step's memoryFrames and it re-renders in sync with the scrubber.
  */
 export function MemoryInspectorCard({
   kind,
@@ -78,12 +78,12 @@ export function MemoryInspectorCard({
 
   return (
     <Card accentTop="lavender" className={`space-y-4 ${className}`}>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Layers className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <h3 className="font-subheading truncate text-base font-semibold">{heading}</h3>
+          <h3 className="font-subheading text-base font-semibold">{heading}</h3>
         </div>
-        <Badge variant="default" className="font-mono">
+        <Badge variant="default" className="shrink-0 whitespace-nowrap font-mono">
           {frames.length} {frames.length === 1 ? "frame" : "frames"}
         </Badge>
       </div>
@@ -124,14 +124,16 @@ export function MemoryInspectorCard({
               <li
                 key={frame.id}
                 aria-current={frame.status === "active" ? "step" : undefined}
-                className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl border-2 border-ink px-3.5 py-2 transition-colors motion-reduce:transition-none ${s.frame} ${
+                className={`flex min-h-[44px] flex-wrap items-start justify-between gap-2 rounded-xl border-2 border-ink px-3.5 py-2.5 transition-colors motion-reduce:transition-none ${s.frame} ${
                   frame.status === "active" ? "shadow-brutal-sm" : ""
                 }`}
               >
-                <div className="min-w-0">
-                  <p className="truncate font-mono text-sm font-bold">{frame.label}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="break-words font-mono text-sm font-bold leading-snug">{frame.label}</p>
                   {frame.sublabel && (
-                    <p className="truncate font-sans text-xs opacity-80">{frame.sublabel}</p>
+                    <p className="mt-0.5 break-words font-sans text-xs leading-snug opacity-85">
+                      {frame.sublabel}
+                    </p>
                   )}
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
