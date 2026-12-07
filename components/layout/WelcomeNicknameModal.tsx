@@ -230,11 +230,8 @@ export function WelcomeNicknameModal() {
           <div className="flex min-w-0 items-center gap-3">
             <AvatarBadge seed={draftSeed} name={previewName} size="md" />
             <div className="min-w-0">
-              <p className="truncate font-subheading text-base font-bold text-primary">
+              <p className="truncate font-subheading text-lg font-extrabold tracking-tight text-primary">
                 {previewName}
-              </p>
-              <p className="font-mono text-xs text-secondary">
-                Deterministic badge \u2022 Seed #{draftSeed.slice(0, 6)}
               </p>
             </div>
           </div>

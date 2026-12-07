@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import {
   Inter,
-  JetBrains_Mono,
+  Plus_Jakarta_Sans,
   Lexend_Mega,
   Outfit,
 } from "next/font/google";
@@ -9,6 +9,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { MotionRoot } from "@/components/layout/MotionRoot";
 import { AppShell } from "@/components/layout/Sidebar";
+import { EdgeMascot } from '@/components/ui/EdgeMascot';
 
 
 const lexendMega = Lexend_Mega({
@@ -27,9 +28,14 @@ const inter = Inter({
   variable: "--font-sans",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-mono",
+  weight: ["400", "500", "600", "700"], variable: "--font-mono",
+});
+
+const plusJakartaFooter = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"], variable: "--font-jakarta",
 });
 
 export const metadata: Metadata = {
@@ -47,12 +53,13 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${lexendMega.variable} ${outfit.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${lexendMega.variable} ${outfit.variable} ${inter.variable} ${plusJakartaSans.variable} ${plusJakartaFooter.variable}`}
     >
       <body className="bg-backdrop font-sans text-primary antialiased">
         <ThemeProvider>
           <MotionRoot>
             <AppShell>{children}</AppShell>
+          <EdgeMascot />
           </MotionRoot>
         </ThemeProvider>
       </body>

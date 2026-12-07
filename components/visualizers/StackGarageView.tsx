@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useId } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
@@ -65,7 +65,7 @@ export function StackGarageView({ snapshot, capacity = 10, className = "" }: Sta
                   <li
                     key={slot}
                     aria-label={carId === undefined ? `Slot ${slot + 1}, empty` : `Slot ${slot + 1}, car ${carId}`}
-                    className="flex h-12 items-center gap-2"
+                    className="flex h-14 items-center gap-2"
                   >
                     <span aria-hidden="true" className="w-6 shrink-0 text-right font-mono text-xs text-secondary">
                       {slot + 1}
@@ -105,7 +105,7 @@ export function StackGarageView({ snapshot, capacity = 10, className = "" }: Sta
           <ul aria-label="Cars waiting in the holding street" className="min-h-[7rem] space-y-1.5">
             <AnimatePresence initial={false}>
               {tempLane.map((carId) => (
-                <li key={carId} className="h-12">
+                <li key={carId} className="h-14">
                   <VehicleToken
                     id={carId}
                     highlighted={carId === activeId}
