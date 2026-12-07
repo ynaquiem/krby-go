@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
@@ -18,6 +18,10 @@ export function MiniHanoiPreview({ className = '' }: MiniHanoiPreviewProps) {
 
   useEffect(() => {
     if (!isPlaying) return;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      return;
+    }
     const timer = window.setInterval(() => {
       setStepIndex((prev) => (prev >= 3 ? 0 : prev + 1));
     }, 1000);
@@ -38,7 +42,7 @@ export function MiniHanoiPreview({ className = '' }: MiniHanoiPreviewProps) {
         <strong className="font-mono text-xs font-bold text-primary">
           hanoi.demo
         </strong>
-        <code className="ml-auto font-mono text-[11px] font-bold text-secondary">
+        <code className="ml-auto font-mono text-xs font-bold text-secondary">
           STEP {stepIndex} / 3
         </code>
       </header>
@@ -49,11 +53,11 @@ export function MiniHanoiPreview({ className = '' }: MiniHanoiPreviewProps) {
       </div>
 
       {/* Bottom Transport Controls */}
-      <footer className="flex min-h-[52px] items-center justify-center gap-2 border-t-2 border-ink bg-surface px-3 py-2">
+      <footer className="flex min-h-[56px] items-center justify-center gap-2.5 border-t-2 border-ink bg-surface px-3 py-2.5">
         <button
           type="button"
           onClick={() => setIsPlaying((prev) => !prev)}
-          className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-surface px-3.5 font-subheading text-xs font-semibold text-primary transition hover:bg-surface-muted"
+          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border-2 border-ink bg-accent-lime px-4 font-subheading text-xs font-bold text-on-accent shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
         >
           {isPlaying ? (
             <Pause className="h-3.5 w-3.5" aria-hidden="true" />
@@ -66,7 +70,7 @@ export function MiniHanoiPreview({ className = '' }: MiniHanoiPreviewProps) {
         <button
           type="button"
           onClick={advanceDemo}
-          className="inline-flex min-h-[32px] items-center rounded-full border-[1.5px] border-ink bg-surface px-3.5 font-subheading text-xs font-semibold text-primary transition hover:bg-surface-muted"
+          className="inline-flex min-h-[38px] items-center rounded-full border-2 border-ink bg-surface px-4 font-subheading text-xs font-bold text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
         >
           Step
         </button>
@@ -77,7 +81,7 @@ export function MiniHanoiPreview({ className = '' }: MiniHanoiPreviewProps) {
             setIsPlaying(false);
             setStepIndex(0);
           }}
-          className="inline-flex min-h-[32px] items-center rounded-full border-[1.5px] border-ink bg-surface px-3.5 font-subheading text-xs font-semibold text-primary transition hover:bg-surface-muted"
+          className="inline-flex min-h-[38px] items-center rounded-full border-2 border-ink bg-surface px-4 font-subheading text-xs font-bold text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
         >
           Replay
         </button>

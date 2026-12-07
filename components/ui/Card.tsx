@@ -58,12 +58,6 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
         className={`relative bg-surface text-primary rounded-2xl overflow-hidden ${borderAndShadow} ${padding} ${accentOffset} ${className}`}
         {...props}
       >
-        {accentTop !== "none" && (
-          <div
-            aria-hidden="true"
-            className={`absolute inset-x-0 top-0 h-2 border-b-2 border-ink ${accentBarClasses[accentTop]}`}
-          />
-        )}
         {children}
       </div>
     );
