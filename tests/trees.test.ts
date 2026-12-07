@@ -127,6 +127,22 @@ describe('TC-TREES: BinaryTreeBuilder.buildFromExpression (AST)', () => {
     expect(() => BinaryTreeBuilder.buildFromExpression('A#B')).toThrow(/Unexpected character/);
     expect(() => BinaryTreeBuilder.buildFromExpression('(A+B')).toThrow(/Mismatched/);
   });
+
+  it('normalizes Unicode dashes (en-dash, em-dash, minus sign) in binary subtraction', () => {
+    const root = BinaryTreeBuilder.buildFromExpression('A*B+C^D/E\u2013F^G\u2014H');
+    expect(root?.value).toBe('-');
+    expect(BinaryTreeBuilder.getInorder(root)).toEqual([
+      'A', '*', 'B', '+', 'C', '^', 'D', '/', 'E', '-', 'F', '^', 'G', '-', 'H',
+    ]);
+  });
+
+  it('normalizes Unicode minus signs for unary negation and parenthesized subtraction', () => {
+    const root = BinaryTreeBuilder.buildFromExpression('\u2212X*(Y\u2013Z)+W');
+    expect(root?.value).toBe('+');
+    expect(BinaryTreeBuilder.getPostorder(root)).toEqual([
+      'X', '-', 'Y', 'Z', '-', '*', 'W', '+',
+    ]);
+  });
 });
 
 // Expressions from the Task 15 spec.
