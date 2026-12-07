@@ -108,7 +108,7 @@ export function ShortcutsModal({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"
     >
       <div
         ref={dialogRef}
@@ -116,7 +116,7 @@ export function ShortcutsModal({
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border-[3px] border-ink bg-canvas text-primary shadow-brutal-xl"
+        className="flex max-h-[82vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border-[3px] border-ink bg-canvas text-primary shadow-brutal-xl"
       >
         <div className="flex items-center justify-between gap-3 border-b-[3px] border-ink bg-accent-yellow px-5 py-4 text-on-accent">
           <div className="flex items-center gap-3">

@@ -1,4 +1,5 @@
-﻿'use client';
+'use client';
+import { createPortal } from 'react-dom';
 
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -144,9 +145,24 @@ function BinaryTreeWorkbenchContent() {
     setCompletedOrders(new Set());
     setBuildError(null);
 
+    const trimmed = text.trim();
+    if (!trimmed) {
+      setRoot(null);
+      return;
+    }
+
+    const looksLikeExpression =
+      !trimmed.includes(',') &&
+      (/[+\-*/^()]/.test(trimmed) || (/^[A-Za-z0-9]{2,}$/.test(trimmed) && /[A-Za-z]/.test(trimmed)));
+
+    const effectiveMode: BinaryTreeInputMode = looksLikeExpression ? 'EXPRESSION' : mode;
+    if (effectiveMode !== mode) {
+      setInputMode(effectiveMode);
+    }
+
     try {
-      if (mode === 'INORDER_ARRAY') {
-        const items = text
+      if (effectiveMode === 'INORDER_ARRAY') {
+        const items = trimmed
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean);
@@ -157,11 +173,6 @@ function BinaryTreeWorkbenchContent() {
         const built = BinaryTreeBuilder.buildBalancedFromInorder(items);
         setRoot(built);
       } else {
-        const trimmed = text.trim();
-        if (!trimmed) {
-          setRoot(null);
-          return;
-        }
         const built = BinaryTreeBuilder.buildFromExpression(trimmed);
         setRoot(built);
       }
@@ -601,7 +612,20 @@ function BinaryTreeWorkbenchContent() {
         }}
         theoryConfig={theoryConfig}
       />
-      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+      {toast &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className={
+              toast.type === 'error'
+                ? 'fixed inset-0 z-[9999] flex items-center justify-center bg-white/45 p-4 backdrop-blur-sm dark:bg-black/25'
+                : 'pointer-events-none fixed top-1/2 left-1/2 z-[9999] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 justify-center [&>*]:pointer-events-auto'
+            }
+          >
+            <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />
+          </div>,
+          document.body
+        )}
     </>
   );
 }

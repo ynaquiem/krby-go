@@ -24,6 +24,9 @@ import {
 } from 'lucide-react';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { LabIllustration, type LabIllustrationKind } from '@/components/ui/LabIllustration';
+// Added: sends the x-client-id header so the API can set isYou on our rows.
+import { useLearnerProgress } from '@/hooks/useLearnerProgress';
+import { fetchWithClientId } from '@/lib/apiClient';
 import { ThemeToggle } from './ThemeToggle';
 import {
   WelcomeNicknameModal,
@@ -101,6 +104,50 @@ interface PillIndicator {
   height: number;
   visible: boolean;
   animate: boolean;
+// Added: replaces the hardcoded Maya Chen / Noah Kim / You rows with live data.
+// Avatar colours are assigned by rank, since the API has no colour field.
+const AVATAR_BGS = ['bg-accent-pink', 'bg-accent-lavender', 'bg-accent-yellow'];
+
+// Fields we read from each row of GET /api/challenge-scores.
+interface ChallengeScoreRow {
+  playerName?: string;
+  xpEarned?: number;
+  isYou?: boolean;
+}
+
+// Shape of one rendered row in the Top Learners widget.
+interface TopLearner {
+  rank: string;
+  name: string;
+  initials: string;
+  xp: string;
+  bg: string;
+  isYou: boolean;
+}
+
+// Sums xpEarned per playerName (clientId is stripped by the API), sorts by total XP,
+// keeps the top 3 and labels the current learner's row "You".
+function toTopLearners(rows: ChallengeScoreRow[]): TopLearner[] {
+  const totals = new Map<string, { xp: number; isYou: boolean }>();
+  for (const row of rows) {
+    const name = row.playerName?.trim();
+    if (!name) continue;
+    const entry = totals.get(name) ?? { xp: 0, isYou: false };
+    entry.xp += typeof row.xpEarned === 'number' ? row.xpEarned : 0;
+    entry.isYou = entry.isYou || row.isYou === true;
+    totals.set(name, entry);
+  }
+  return [...totals.entries()]
+    .sort(([, a], [, b]) => b.xp - a.xp)
+    .slice(0, 3)
+    .map(([name, { xp, isYou }], i) => ({
+      rank: String(i + 1),
+      name: isYou ? 'You' : name,
+      initials: name.slice(0, 2).toUpperCase(),
+      xp: `${xp.toLocaleString('en-US')} XP`,
+      bg: AVATAR_BGS[i % AVATAR_BGS.length],
+      isYou,
+    }));
 }
 
 export function Sidebar({
@@ -436,6 +483,28 @@ function RightRail({
   playerName: string;
   avatarSeed: string;
 }) {
+  // Added: live top learners. Empty until the fetch succeeds, which shows the empty state.
+  const [topLearners, setTopLearners] = useState<TopLearner[]>([]);
+  // fetchWithClientId(url, clientId, init) takes the client id as its 2nd argument.
+  const { clientId } = useLearnerProgress().profile;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const res = await fetchWithClientId('/api/challenge-scores', clientId, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const rows: unknown = await res.json();
+        setTopLearners(toTopLearners(Array.isArray(rows) ? rows : []));
+      } catch {
+        // Network or server error: keep showing the empty state.
+      }
+    })();
+    return () => controller.abort();
+  }, [clientId]);
+
   return (
     <aside
       aria-label="Player Progress & Top Learners"
@@ -555,12 +624,12 @@ function RightRail({
           </Link>
         </div>
 
-        <div className="space-y-1">
-          {[
-            { rank: '1', name: 'Maya Chen', initials: 'MC', xp: '3,840 XP', bg: 'bg-accent-pink', isYou: false },
-            { rank: '2', name: 'Noah Kim', initials: 'NK', xp: '3,510 XP', bg: 'bg-accent-lavender', isYou: false },
-            { rank: '3', name: 'You', initials: playerName.slice(0, 2).toUpperCase(), xp: '3,260 XP', bg: 'bg-accent-yellow', isYou: true },
-          ].map((row) => (
+        {/* Empty state when the database returns no scores (or the request failed) */}
+        {topLearners.length === 0 ? (
+          <p className="px-1 py-3 font-sans text-xs text-secondary">No ranked learners yet</p>
+        ) : (
+        <div className="divide-y divide-ink/15">
+          {topLearners.map((row) => (
             <div
               key={row.rank}
               className={`flex h-9 items-center gap-2 rounded-xl text-xs transition ${
@@ -582,6 +651,7 @@ function RightRail({
             </div>
           ))}
         </div>
+        )}
       </section>
     </aside>
   );
@@ -621,7 +691,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isOpen = isDesktop ? true : mobileOpen;
   const isOverviewHub = pathname === '/';
-  const displayName = storedProfile?.onboarded ? storedProfile.playerName : 'Alex Singh';
+  // Changed: was a hardcoded 'Alex Singh' fallback.
+  const displayName = storedProfile?.playerName ?? 'Guest Learner';
   const displaySeed = storedProfile?.avatarSeed ?? 'default-seed';
 
   const handleSearchSubmit = (event: React.FormEvent) => {

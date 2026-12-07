@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -9,10 +9,13 @@ import {
   GitFork,
   Route,
   Search,
-  Trophy,
   Zap,
 } from 'lucide-react';
 import type { ModuleProgressPoint } from '@/components/dashboard/LabProgressChart';
+// LIVE DATA: new imports for learner state + hydration gate
+import { useHydrated } from '@/components/layout/WelcomeNicknameModal';
+import { useLearnerProgress } from '@/hooks/useLearnerProgress';
+import type { ChallengeCompletionRecord, OfflineTreeRecord } from '@/hooks/learnerStore';
 
 export interface DashboardModuleRecord extends ModuleProgressPoint {
   category: 'linear' | 'trees' | 'recursion';
@@ -84,65 +87,99 @@ const MASTERY_BADGES = [
   },
 ] as const;
 
-const ACTIVITY_ITEMS = [
-  {
-    title: 'Completed',
-    detail: 'Stack Garage',
-    metric: '+120 XP',
-    bg: 'bg-accent-lavender',
-    icon: Zap,
-  },
-  {
-    title: 'Personal best',
-    detail: 'Towers of Hanoi',
-    metric: '31 moves',
-    bg: 'bg-accent-yellow',
-    icon: Trophy,
-  },
-  {
-    title: 'Challenge solved',
-    detail: 'Mirror the Tree',
-    metric: '+240 XP',
-    bg: 'bg-accent-mint',
-    icon: Zap,
-  },
-  {
-    title: 'Saved tree',
-    detail: 'Balanced BST',
-    metric: '12 nodes',
-    bg: 'bg-accent-pink',
-    icon: GitFork,
-  },
-] as const;
+// LIVE DATA: replaces the hardcoded ACTIVITY_ITEMS array
+interface FeedItem {
+  id: string;
+  kind: 'challenge' | 'tree';
+  title: string;
+  detail: string;
+  metric: string;
+  at: string;
+}
+
+function buildActivityFeed(
+  completions: ChallengeCompletionRecord[],
+  trees: OfflineTreeRecord[]
+): FeedItem[] {
+  const items: FeedItem[] = [
+    ...completions.map((c) => ({
+      id: `c-${c.challengeId}-${c.completedAt}`,
+      kind: 'challenge' as const,
+      title: 'Challenge solved',
+      detail: c.challengeId,
+      metric: `+${c.xpEarned} XP`,
+      at: c.completedAt,
+    })),
+    ...trees.map((t) => ({
+      id: `t-${t.id}`,
+      kind: 'tree' as const,
+      title: 'Saved tree',
+      detail: t.caseStudy,
+      metric: 'saved',
+      at: t.savedAt,
+    })),
+  ];
+  return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20);
+}
+
+// LIVE DATA: skeleton shown until localStorage is hydrated (no SSR flicker)
+function DashboardSkeleton() {
+  return (
+    <div aria-busy="true" className="space-y-6">
+      <span className="sr-only">Loading dashboard</span>
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div
+            key={i}
+            className="h-24 animate-pulse rounded-[17px] border-[2.5px] border-ink/30 bg-surface-muted"
+          />
+        ))}
+      </div>
+      <div className="h-64 animate-pulse rounded-[18px] border-[2.5px] border-ink/30 bg-surface-muted" />
+    </div>
+  );
+}
 
 export default function DashboardPage() {
   const [chartLab, setChartLab] = useState<ChartLabKey>('Stack');
   const [activitySearch, setActivitySearch] = useState('');
 
+  // LIVE DATA: learner state from the store
+  const isHydrated = useHydrated();
+  const { profile, getCachedTrees } = useLearnerProgress();
+  const { xp, streakDays, challengeCompletions } = profile;
+
+  // LIVE DATA: replays are appended, so count unique challenge IDs (was hardcoded 9 / 15)
+  const TOTAL_CHALLENGES = 15;
+  const completedCount = new Set(challengeCompletions.map((c) => c.challengeId)).size;
+  const masteryPct = Math.round((completedCount / TOTAL_CHALLENGES) * 100);
+
+  const feed = useMemo(
+    () => buildActivityFeed(challengeCompletions, [...getCachedTrees()]),
+    [challengeCompletions, getCachedTrees]
+  );
+  
   const filteredActivities = useMemo(() => {
     const q = activitySearch.trim().toLowerCase();
-    if (!q) return ACTIVITY_ITEMS;
-    return ACTIVITY_ITEMS.filter(
-      (item) =>
-        item.title.toLowerCase().includes(q) ||
-        item.detail.toLowerCase().includes(q) ||
-        item.metric.toLowerCase().includes(q)
+    if (!q) return feed;
+    return feed.filter((item) =>
+      `${item.title} ${item.detail} ${item.metric}`.toLowerCase().includes(q)
     );
-  }, [activitySearch]);
+  }, [feed, activitySearch]);
 
   const activeChart = CHART_PATHS[chartLab];
+
+  // LIVE DATA: wait for hydration before rendering real numbers
+  if (!isHydrated) return <DashboardSkeleton />;
 
   return (
     <div className="space-y-6">
       {/* Page Intro */}
       <header className="space-y-1.5">
-        <span className="font-mono text-[10px] font-bold tracking-[1.7px] text-accent-indigo uppercase">
-          YOUR PROGRESS
-        </span>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-primary md:text-4xl">
+        <h1 className="font-display text-3xl font-extrabold uppercase tracking-tight text-primary md:text-4xl">
           Dashboard
         </h1>
-        <p className="max-w-xl font-sans text-xs leading-relaxed text-secondary md:text-sm">
+        <p className="max-w-xl font-sans text-sm leading-relaxed text-secondary">
           A clear view of your learning rhythm, skills, and milestones.
         </p>
       </header>
@@ -157,12 +194,14 @@ export default function DashboardPage() {
             aria-hidden="true"
             className="absolute -right-4 -top-4 h-12 w-12 rounded-full border-2 border-ink bg-accent-lime"
           />
-          <p className="font-sans text-xs text-secondary">Mastery</p>
+          <p className="font-sans text-sm font-medium text-secondary">Mastery</p>
           <strong className="mt-1.5 block font-mono text-2xl font-bold text-primary">
-            9 / 15
+            {/* LIVE DATA: was "9 / 15" */}
+            {completedCount} / {TOTAL_CHALLENGES}
           </strong>
           <small className="mt-1 block font-mono text-[10px] font-bold text-accent-indigo">
-            60% complete
+            {/* LIVE DATA: was "60% complete" */}
+            {masteryPct}% complete
           </small>
         </article>
 
@@ -171,12 +210,15 @@ export default function DashboardPage() {
             aria-hidden="true"
             className="absolute -right-4 -top-4 h-12 w-12 rounded-full border-2 border-ink bg-accent-lavender"
           />
-          <p className="font-sans text-xs text-secondary">Total XP</p>
+          <p className="font-sans text-sm font-medium text-secondary">Total XP</p>
           <strong className="mt-1.5 block font-mono text-2xl font-bold text-primary">
-            3,260
+            {/* LIVE DATA: was "3,260" */}
+            {xp.toLocaleString('en-US')}
           </strong>
           <small className="mt-1 block font-mono text-[10px] font-bold text-accent-indigo">
-            Top 12%
+            {/* LIVE DATA: was "Top 12%" (no live source yet) */}
+            {challengeCompletions.length}{' '}
+            {challengeCompletions.length === 1 ? 'completion' : 'completions'}
           </small>
         </article>
 
@@ -185,12 +227,14 @@ export default function DashboardPage() {
             aria-hidden="true"
             className="absolute -right-4 -top-4 h-12 w-12 rounded-full border-2 border-ink bg-accent-yellow"
           />
-          <p className="font-sans text-xs text-secondary">Daily Study Streak</p>
+          <p className="font-sans text-sm font-medium text-secondary">Daily Study Streak</p>
           <strong className="mt-1.5 block font-mono text-2xl font-bold text-primary">
-            7 days
+            {/* LIVE DATA: was "7 days" */}
+            {streakDays} {streakDays === 1 ? 'day' : 'days'}
           </strong>
           <small className="mt-1 block font-mono text-[10px] font-bold text-accent-indigo">
-            Personal best
+            {/* LIVE DATA: was "Personal best" */}
+            {profile.lastActiveDate ? `Last active ${profile.lastActiveDate}` : 'Start today'}
           </small>
         </article>
       </section>
@@ -201,16 +245,16 @@ export default function DashboardPage() {
         className="rounded-[18px] border-[2.5px] border-ink bg-surface p-4 shadow-brutal-md md:p-5"
       >
         <div className="mb-3 flex flex-wrap items-baseline gap-3">
-          <h2 className="font-display text-xl font-bold text-primary">
+          <h2 className="font-display text-xl font-bold tracking-tight text-primary">
             Completion over time
           </h2>
           <Link
             href="/challenges"
-            className="ml-auto font-mono text-[10px] font-medium text-primary underline"
+            className="ml-auto font-mono text-[13px] font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo rounded"
           >
             See all
           </Link>
-          <strong className="font-mono text-xs font-bold text-primary">
+          <strong className="font-mono text-sm font-bold text-primary">
             {chartLab} · {activeChart.pct}%
           </strong>
         </div>
@@ -224,7 +268,7 @@ export default function DashboardPage() {
                 key={name}
                 type="button"
                 onClick={() => setChartLab(name)}
-                className={`rounded-full border-[1.5px] border-ink px-3 py-1 font-subheading text-xs font-semibold transition ${
+                className={`min-h-[40px] rounded-full border-2 border-ink px-3.5 py-1.5 font-subheading text-[13px] font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
                   isActive
                     ? 'bg-accent-lime text-on-accent shadow-brutal-sm'
                     : 'bg-canvas text-primary hover:bg-surface-muted'
@@ -240,7 +284,7 @@ export default function DashboardPage() {
         <div className="relative h-44 pb-5 pl-10 pr-2 pt-2">
           <div
             aria-hidden="true"
-            className="absolute bottom-6 left-0 top-2 flex flex-col justify-between font-mono text-[10px] font-bold text-secondary"
+            className="absolute bottom-6 left-0 top-2 flex flex-col justify-between font-mono text-xs font-bold text-secondary"
           >
             <span>100%</span>
             <span>50%</span>
@@ -282,7 +326,7 @@ export default function DashboardPage() {
 
           <div
             aria-hidden="true"
-            className="absolute bottom-0 left-10 right-2 flex justify-between font-mono text-[10px] font-bold text-secondary"
+            className="absolute bottom-0 left-10 right-2 flex justify-between font-mono text-xs font-bold text-secondary"
           >
             <span>Week 1</span>
             <span>Week 2</span>
@@ -295,34 +339,34 @@ export default function DashboardPage() {
       {/* Mastery Badges */}
       <section aria-label="Mastery badges" className="space-y-3">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-xl font-bold text-primary">
+          <h2 className="font-display text-xl font-bold tracking-tight text-primary">
             Mastery badges
           </h2>
           <Link
             href="/leaderboard"
-            className="font-mono text-[10px] font-medium text-primary underline"
+            className="font-mono text-[13px] font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo rounded"
           >
             See all
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-          {MASTERY_BADGES.map((badge) => {
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          {MASTERY_BADGES.map((badge, idx) => {
             const BadgeIcon = badge.icon;
             return (
               <article
                 key={badge.label}
-                className="flex min-h-[108px] flex-col items-center rounded-[15px] border-2 border-ink bg-surface px-2.5 py-3 text-center shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brutal-md"
+                className={`flex min-h-[118px] flex-col items-center rounded-[15px] border-2 border-ink bg-surface px-3 py-3.5 text-center shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brutal-md ${idx < 3 ? "lg:col-span-2" : "lg:col-span-3"}`}
               >
                 <span
                   className={`mb-2 flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-ink text-on-accent ${badge.bg}`}
                 >
                   <BadgeIcon className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <strong className="font-subheading text-xs font-semibold leading-tight text-primary">
+                <strong className="font-subheading text-sm font-bold leading-snug text-primary">
                   {badge.label}
                 </strong>
-                <small className="mt-auto pt-2 font-mono text-[10px] font-bold text-secondary">
+                <small className="mt-auto pt-2 font-mono text-[13px] font-bold text-secondary">
                   {badge.status}
                 </small>
               </article>
@@ -337,50 +381,54 @@ export default function DashboardPage() {
         className="rounded-[18px] border-[2.5px] border-ink bg-surface p-4 shadow-brutal-md md:p-5"
       >
         <div className="mb-3 flex flex-wrap items-center gap-3">
-          <h2 className="font-display text-xl font-bold text-primary">
+          <h2 className="font-display text-xl font-bold tracking-tight text-primary">
             Activity feed
           </h2>
           <Link
             href="/leaderboard"
-            className="ml-auto font-mono text-[10px] font-medium text-primary underline"
+            className="ml-auto font-mono text-[13px] font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo rounded"
           >
             See all
           </Link>
-          <label className="flex h-8 w-full items-center rounded-full border-[1.5px] border-ink bg-canvas px-3 sm:w-48">
+          <label className="flex h-10 w-full items-center rounded-full border-2 border-ink bg-canvas px-3.5 focus-within:ring-4 focus-within:ring-accent-indigo sm:w-56">
             <input
               type="search"
               value={activitySearch}
               onChange={(event) => setActivitySearch(event.target.value)}
               placeholder="Search activity"
               aria-label="Search activity"
-              className="w-full min-w-0 bg-transparent font-sans text-xs text-primary outline-none placeholder:text-secondary"
+              className="w-full min-w-0 bg-transparent font-sans text-sm text-primary outline-none placeholder:text-secondary"
             />
             <Search className="h-3.5 w-3.5 shrink-0 text-secondary" aria-hidden="true" />
           </label>
         </div>
 
         <div className="divide-y divide-ink/15">
+          {/* LIVE DATA: rows now come from learner completions + saved trees */}
           {filteredActivities.map((item) => {
-            const ActivityIcon = item.icon;
+            const isTree = item.kind === 'tree';
+            const ActivityIcon = isTree ? GitFork : Zap;
             return (
               <div
-                key={`${item.title}-${item.detail}`}
+                key={item.id}
                 className="flex min-h-[48px] items-center gap-3 py-2"
               >
                 <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-ink text-on-accent ${item.bg}`}
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-ink text-on-accent ${
+                    isTree ? 'bg-accent-pink' : 'bg-accent-mint'
+                  }`}
                 >
                   <ActivityIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <strong className="block font-subheading text-xs font-semibold text-primary">
+                  <strong className="block font-subheading text-sm font-bold text-primary">
                     {item.title}
                   </strong>
-                  <p className="truncate font-sans text-[11px] text-secondary">
+                  <p className="truncate font-sans text-[13px] text-secondary">
                     {item.detail}
                   </p>
                 </div>
-                <code className="shrink-0 font-mono text-xs font-bold text-primary">
+                <code className="shrink-0 font-mono text-[13px] font-bold text-primary">
                   {item.metric}
                 </code>
               </div>
@@ -388,7 +436,9 @@ export default function DashboardPage() {
           })}
           {filteredActivities.length === 0 && (
             <p className="py-4 text-center font-sans text-xs text-secondary">
-              No matching activity.
+              {feed.length === 0
+                ? 'No activity yet. Try a challenge!'
+                : 'No matching activity.'}
             </p>
           )}
         </div>

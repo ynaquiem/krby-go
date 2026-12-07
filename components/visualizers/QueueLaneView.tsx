@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useId } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
@@ -79,7 +79,7 @@ export function QueueLaneView({ snapshot, capacity = 10, className = "" }: Queue
                       aria-label={carId === undefined ? `Slot ${slot + 1}, empty` : `Slot ${slot + 1}, car ${carId}${slot === frontIndex ? ", front" : ""}${slot === rearIndex ? ", rear" : ""}`}
                       className="flex-1"
                     >
-                      <div className="h-16 rounded-xl border-2 border-dashed border-ink/60 bg-surface-muted/60 p-0.5">
+                      <div className="h-20 rounded-xl border-2 border-dashed border-ink/60 bg-surface-muted/60 p-1">
                         <AnimatePresence initial={false}>
                           {carId !== undefined && (
                             <VehicleToken
@@ -89,7 +89,7 @@ export function QueueLaneView({ snapshot, capacity = 10, className = "" }: Queue
                               reduceMotion={reduce}
                               enterFrom={{ x: -48 }}
                               exitTo={{ x: 48 }}
-                              className="flex-col gap-0.5"
+                              variant="compact"
                             />
                           )}
                         </AnimatePresence>
@@ -113,7 +113,7 @@ export function QueueLaneView({ snapshot, capacity = 10, className = "" }: Queue
           <ul aria-label="Cars waiting in the holding lane" className="flex min-h-[4.5rem] flex-wrap items-center gap-2">
             <AnimatePresence initial={false}>
               {tempLane.map((carId) => (
-                <li key={carId} className="h-14 w-24">
+                <li key={carId} className="h-14 w-32">
                   <VehicleToken id={carId} highlighted={carId === activeId} reduceMotion={reduce} enterFrom={{ y: 24 }} exitTo={{ y: 24 }} />
                 </li>
               ))}

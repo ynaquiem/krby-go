@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -173,13 +173,10 @@ export default function LeaderboardPage() {
     <div className="space-y-6">
       {/* Page Intro */}
       <header className="space-y-1.5">
-        <span className="font-mono text-[10px] font-bold tracking-[1.7px] text-accent-indigo uppercase">
-          THIS WEEK
-        </span>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-primary md:text-4xl">
+        <h1 className="font-display text-3xl font-extrabold uppercase tracking-tight text-primary md:text-4xl">
           Leaderboard
         </h1>
-        <p className="max-w-xl font-sans text-xs leading-relaxed text-secondary md:text-sm">
+        <p className="max-w-xl font-sans text-sm leading-relaxed text-secondary">
           Celebrate consistency, smart solutions, and the learners pushing the lab forward.
         </p>
       </header>
@@ -194,7 +191,7 @@ export default function LeaderboardPage() {
                 key={tab}
                 type="button"
                 onClick={() => setLeaderFilter(tab)}
-                className={`rounded-full border-[1.5px] border-ink px-3.5 py-1.5 font-subheading text-xs font-semibold transition ${
+                className={`min-h-[42px] rounded-full border-2 border-ink px-4 py-1.5 font-subheading text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
                   isActive
                     ? 'bg-surface-muted text-primary shadow-brutal-sm'
                     : 'bg-surface text-primary hover:bg-surface-muted/70'
@@ -206,14 +203,14 @@ export default function LeaderboardPage() {
           })}
         </div>
 
-        <label className="ml-auto flex h-9 w-full items-center rounded-full border-[1.5px] border-ink bg-surface px-3.5 sm:w-52">
+        <label className="ml-auto flex h-10 w-full items-center rounded-full border-2 border-ink bg-surface px-3.5 focus-within:ring-4 focus-within:ring-accent-indigo sm:w-56">
           <input
             type="search"
             value={leaderSearch}
             onChange={(e) => setLeaderSearch(e.target.value)}
             placeholder="Search learners"
             aria-label="Search learners"
-            className="w-full min-w-0 bg-transparent font-sans text-xs text-primary outline-none placeholder:text-secondary"
+            className="w-full min-w-0 bg-transparent font-sans text-sm text-primary outline-none placeholder:text-secondary"
           />
           <Search className="h-3.5 w-3.5 shrink-0 text-secondary" aria-hidden="true" />
         </label>
@@ -226,7 +223,7 @@ export default function LeaderboardPage() {
             key={person.rank}
             className={`relative flex w-1/3 flex-col items-center justify-center rounded-t-[18px] rounded-b-[7px] border-[2.5px] border-ink px-2 py-3 text-center shadow-brutal-md transition hover:-translate-x-0.5 hover:-translate-y-0.5 ${person.cardBg} ${person.heightClass}`}
           >
-            <span className="absolute left-2.5 top-2 font-mono text-[10px] font-bold">
+            <span className="absolute left-3 top-2.5 font-mono text-xs font-bold">
               {person.rank}
             </span>
             <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-ink bg-canvas font-mono text-xs font-bold text-on-accent">
@@ -235,7 +232,7 @@ export default function LeaderboardPage() {
             <h2 className="mt-2 max-w-full truncate font-display text-xs font-bold sm:text-sm">
               {person.name}
             </h2>
-            <strong className="mt-0.5 font-mono text-[11px] font-bold">
+            <strong className="mt-0.5 font-mono text-[13px] font-bold">
               {person.xp} XP
             </strong>
           </article>
@@ -247,7 +244,7 @@ export default function LeaderboardPage() {
         aria-label="Full learner rankings"
         className="overflow-hidden rounded-[18px] border-[2.5px] border-ink bg-surface shadow-brutal-md"
       >
-        <div className="grid grid-cols-[52px_1.5fr_1fr_92px] items-center gap-2 border-b-2 border-ink bg-surface-muted px-4 py-2.5 font-subheading text-xs font-semibold text-primary">
+        <div className="grid grid-cols-[56px_1.5fr_1fr_100px] items-center gap-2 border-b-2 border-ink bg-surface-muted px-4 py-3 font-subheading text-sm font-bold text-primary">
           <span>Rank</span>
           <span>Learner</span>
           <span>Completed</span>
@@ -258,11 +255,11 @@ export default function LeaderboardPage() {
           {visibleLearners.map((person) => (
             <div
               key={person.rank}
-              className="grid min-h-[48px] grid-cols-[52px_1.5fr_1fr_92px] items-center gap-2 px-4 py-2 text-xs text-primary"
+              className="grid min-h-[52px] grid-cols-[56px_1.5fr_1fr_100px] items-center gap-2 px-4 py-2.5 text-sm text-primary"
             >
               <code className="font-mono font-bold">{person.rank}</code>
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink bg-accent-mint font-mono text-[9px] font-bold text-on-accent">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink bg-accent-mint font-mono text-xs font-bold text-on-accent">
                   {person.initials}
                 </span>
                 <strong className="truncate font-subheading font-semibold">
@@ -284,12 +281,12 @@ export default function LeaderboardPage() {
       {/* Hanoi Hall of Fame */}
       <section aria-label="Hanoi Hall of Fame" className="space-y-3 pt-1">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="font-display text-xl font-bold text-primary">
+          <h2 className="font-display text-xl font-bold tracking-tight text-primary">
             Hanoi Hall of Fame
           </h2>
           <Link
             href="/case-studies/hanoi"
-            className="ml-auto font-mono text-[10px] font-medium text-primary underline"
+            className="ml-auto font-mono text-[13px] font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo rounded"
           >
             See all
           </Link>
@@ -301,7 +298,7 @@ export default function LeaderboardPage() {
                   key={count}
                   type="button"
                   onClick={() => setDisks(count)}
-                  className={`flex h-7 w-7 items-center justify-center rounded-full border-[1.5px] border-ink font-mono text-xs font-bold transition ${
+                  className={`flex h-10 w-10 items-center justify-center rounded-full border-2 border-ink font-mono text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
                     isSelected
                       ? 'bg-accent-lime text-on-accent shadow-brutal-sm'
                       : 'bg-surface text-primary hover:bg-surface-muted'
@@ -320,18 +317,18 @@ export default function LeaderboardPage() {
               key={`${row.name}-${idx}`}
               className="flex min-h-[68px] items-center gap-2.5 rounded-[14px] border-2 border-ink bg-surface p-2.5 shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brutal-md"
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink bg-accent-yellow font-mono text-[10px] font-bold text-on-accent">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink bg-accent-yellow font-mono text-xs font-bold text-on-accent">
                 0{idx + 1}
               </span>
               <div className="min-w-0 flex-1">
-                <strong className="block truncate font-subheading text-xs font-semibold text-primary">
+                <strong className="block truncate font-subheading text-sm font-bold text-primary">
                   {row.name}
                 </strong>
-                <p className="mt-0.5 font-sans text-[11px] text-secondary">
+                <p className="mt-0.5 font-sans text-[13px] text-secondary">
                   {row.moves}
                 </p>
               </div>
-              <code className="shrink-0 font-mono text-[11px] font-bold text-primary">
+              <code className="shrink-0 font-mono text-[13px] font-bold text-primary">
                 {row.time}
               </code>
             </article>
@@ -342,12 +339,12 @@ export default function LeaderboardPage() {
       {/* Saved Trees */}
       <section aria-label="Saved Trees" className="space-y-3 pt-1">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-xl font-bold text-primary">
+          <h2 className="font-display text-xl font-bold tracking-tight text-primary">
             Saved Trees
           </h2>
           <Link
             href="/case-studies/bst"
-            className="font-mono text-[10px] font-medium text-primary underline"
+            className="font-mono text-[13px] font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo rounded"
           >
             See all
           </Link>
@@ -394,16 +391,16 @@ export default function LeaderboardPage() {
                 </svg>
               </div>
 
-              <h3 className="truncate font-display text-xs font-bold text-primary">
+              <h3 className="truncate font-display text-sm font-bold text-primary">
                 {tree.title}
               </h3>
-              <p className="mt-0.5 mb-2.5 font-sans text-[11px] text-secondary">
+              <p className="mt-0.5 mb-3 font-sans text-[13px] text-secondary">
                 {tree.nodesLabel}
               </p>
 
               <Link
                 href={tree.href}
-                className="block w-full rounded-full border-[1.5px] border-ink bg-canvas py-1.5 text-center font-subheading text-[11px] font-semibold text-primary transition hover:bg-accent-lime hover:text-on-accent"
+                className="flex min-h-[40px] w-full items-center justify-center rounded-full border-2 border-ink bg-canvas py-2 text-center font-subheading text-[13px] font-bold text-primary transition hover:bg-accent-lime hover:text-on-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
               >
                 Open in Visualizer
               </Link>

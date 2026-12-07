@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect, useState } from 'react';
 import {
@@ -123,15 +123,15 @@ export function CaseStudyWorkbench({
   const renderLiveStageCard = () => (
     <div className="flex flex-col overflow-hidden rounded-3xl border-[3px] border-ink bg-surface shadow-brutal-md">
       <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-surface px-4 py-2.5">
-        <span className="font-mono text-[11px] font-bold tracking-wider text-secondary uppercase">
+        <span className="font-mono text-xs font-bold tracking-wider text-secondary uppercase">
           {stageTitle}
         </span>
         {playback && (
           <div className="flex items-center gap-2">
-            <Badge variant="mint" className="font-mono text-[10px]">
+            <Badge variant="mint" className="font-mono text-xs">
               {playback.statusLabel ?? (playback.isPlaying ? 'Running' : 'Queued')}
             </Badge>
-            <span className="font-mono text-[11px] font-bold text-secondary">
+            <span className="font-mono text-[13px] font-bold text-secondary">
               STEP {playback.totalSteps > 0 ? clampedStep + 1 : 0}/{playback.totalSteps}
             </span>
           </div>
@@ -142,7 +142,7 @@ export function CaseStudyWorkbench({
 
       {playback && (
         <div className="space-y-3 border-t-2 border-ink bg-surface px-4 py-3.5">
-          <div className="flex items-center justify-between font-mono text-xs">
+          <div className="flex items-center justify-between font-mono text-[13px]">
             <span className="font-bold text-primary">
               Step {playback.totalSteps > 0 ? clampedStep + 1 : 0} / {playback.totalSteps}
             </span>
@@ -153,7 +153,7 @@ export function CaseStudyWorkbench({
 
           <div className="h-2.5 w-full overflow-hidden rounded-full border-[1.5px] border-ink bg-surface-muted">
             <div
-              className="h-full rounded-full bg-accent-indigo transition-[width] duration-150"
+              className="h-full rounded-full bg-accent-indigo transition-[width] duration-150 motion-reduce:transition-none"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -220,8 +220,8 @@ export function CaseStudyWorkbench({
     return (
       <div className="space-y-3 rounded-3xl border-[3px] border-ink bg-surface p-4 shadow-brutal-md">
         <div className="flex items-center justify-between">
-          <h3 className="font-subheading text-sm font-bold text-primary">Speed</h3>
-          <span className="font-mono text-xs font-bold text-secondary">
+          <h3 className="font-subheading text-base font-bold text-primary">Speed</h3>
+          <span className="font-mono text-[13px] font-bold text-secondary">
             {playback.playbackSpeed}x
           </span>
         </div>
@@ -233,7 +233,7 @@ export function CaseStudyWorkbench({
                 key={spd}
                 type="button"
                 onClick={() => playback.onSpeedChange(spd)}
-                className={`min-h-[36px] rounded-full border-2 border-ink font-mono text-xs font-bold transition ${
+                className={`min-h-[42px] rounded-full border-2 border-ink font-mono text-[13px] font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
                   active
                     ? 'bg-accent-lime text-on-accent shadow-brutal-sm'
                     : 'bg-surface text-primary hover:bg-surface-muted'
@@ -291,7 +291,7 @@ export function CaseStudyWorkbench({
                   {challengeConfig.playerName.slice(0, 2).toUpperCase()}
                 </span>
                 <div>
-                  <p className="font-mono text-[10px] font-bold tracking-wider text-secondary uppercase">
+                  <p className="font-mono text-xs font-bold tracking-wider text-secondary uppercase">
                     CHALLENGE MODE
                   </p>
                   <p className="font-display text-base font-bold text-primary">
@@ -324,7 +324,7 @@ export function CaseStudyWorkbench({
                 <div className="space-y-4 rounded-3xl border-[3px] border-ink bg-surface p-5 shadow-brutal-md">
                   <div className="flex items-center justify-between">
                     <h2 className="font-display text-xl font-extrabold text-primary">Challenges</h2>
-                    <span className="font-mono text-xs font-bold text-secondary">
+                    <span className="font-mono text-[13px] font-bold text-secondary">
                       {challengeConfig.challenges.length}
                     </span>
                   </div>
@@ -343,7 +343,7 @@ export function CaseStudyWorkbench({
                           key={c.id}
                           type="button"
                           onClick={() => challengeConfig.onSelectChallenge(c.id)}
-                          className={`flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-ink p-3 text-left transition ${
+                          className={`flex min-h-[56px] w-full items-center justify-between gap-3 rounded-2xl border-2 border-ink p-3.5 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
                             selected
                               ? 'bg-accent-yellow/30 shadow-brutal-sm'
                               : 'bg-canvas hover:bg-surface-muted'
@@ -354,7 +354,7 @@ export function CaseStudyWorkbench({
                             <p className="truncate font-subheading text-sm font-bold text-primary">
                               {c.title}
                             </p>
-                            <p className="font-mono text-[11px] text-secondary">+{c.xpReward} XP</p>
+                            <p className="font-mono text-[13px] font-semibold text-secondary">+{c.xpReward} XP</p>
                           </div>
                           <ChevronRight className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                         </button>
@@ -370,7 +370,7 @@ export function CaseStudyWorkbench({
                     if (!active) return null;
                     return (
                       <div className="space-y-3 border-t-2 border-ink/15 pt-3">
-                        <p className="font-sans text-xs leading-relaxed text-secondary">
+                        <p className="font-sans text-sm leading-relaxed text-secondary">
                           {active.prompt}
                         </p>
                         <Button
@@ -383,7 +383,7 @@ export function CaseStudyWorkbench({
                         </Button>
                         {challengeConfig.result && (
                           <div
-                            className={`rounded-xl border-2 border-ink px-3 py-2 font-subheading text-xs font-bold ${
+                            className={`rounded-xl border-2 border-ink px-3.5 py-2.5 font-subheading text-[13px] font-bold ${
                               challengeConfig.result.passed
                                 ? 'bg-accent-mint text-on-accent'
                                 : 'bg-surface-muted text-primary'
@@ -407,9 +407,6 @@ export function CaseStudyWorkbench({
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="space-y-5 rounded-3xl border-[3px] border-ink bg-surface p-6 shadow-brutal-md lg:col-span-8">
             <div className="space-y-1.5">
-              <p className="font-mono text-[11px] font-extrabold tracking-widest text-accent-indigo uppercase">
-                {theoryConfig.eyebrow}
-              </p>
               <h2 className="font-display text-2xl font-extrabold text-primary md:text-3xl">
                 {theoryConfig.title}
               </h2>
@@ -423,8 +420,8 @@ export function CaseStudyWorkbench({
                     {idx + 1}
                   </span>
                   <div className="space-y-0.5">
-                    <h3 className="font-subheading text-sm font-bold text-primary">{st.title}</h3>
-                    <p className="font-sans text-xs text-secondary">{st.detail}</p>
+                    <h3 className="font-subheading text-base font-bold text-primary">{st.title}</h3>
+                    <p className="font-sans text-sm leading-relaxed text-secondary">{st.detail}</p>
                   </div>
                 </li>
               ))}
@@ -444,7 +441,7 @@ export function CaseStudyWorkbench({
 
           <aside className="flex flex-col justify-between space-y-4 rounded-3xl border-[3px] border-ink bg-surface-muted p-6 shadow-brutal-md lg:col-span-4">
             <div className="space-y-2">
-              <p className="font-mono text-[11px] font-extrabold tracking-widest text-accent-indigo uppercase">
+              <p className="font-mono text-xs font-extrabold tracking-widest text-accent-indigo uppercase">
                 {theoryConfig.invariantTitle ?? 'INVARIANT'}
               </p>
               <p className="font-mono text-base font-extrabold text-primary">
@@ -455,10 +452,10 @@ export function CaseStudyWorkbench({
             <button
               type="button"
               onClick={() => setProofOpen(true)}
-              className="flex min-h-[210px] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-ink/40 bg-surface/60 p-6 text-center transition hover:border-ink hover:bg-surface"
+              className="flex min-h-[210px] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-ink/40 bg-surface/60 p-6 text-center transition hover:border-ink hover:bg-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
             >
               <FlaskConical className="h-7 w-7 text-secondary" aria-hidden="true" />
-              <p className="font-sans text-xs font-medium text-secondary">
+              <p className="font-sans text-sm font-medium text-secondary">
                 {theoryConfig.invariantHint ?? 'Open the proof to inspect each logical step.'}
               </p>
             </button>
@@ -469,27 +466,27 @@ export function CaseStudyWorkbench({
       {/* KEYBOARD SHORTCUT BAR */}
       {footer ?? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-ink bg-surface px-4 py-2.5 shadow-brutal-sm">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-sans text-xs text-secondary">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-sans text-[13px] text-secondary">
             <span className="inline-flex items-center gap-1.5">
-              <kbd className="rounded-md border-[1.5px] border-ink bg-surface-muted px-2 py-0.5 font-mono text-[11px] font-bold text-primary">
+              <kbd className="rounded-md border-[1.5px] border-ink bg-surface-muted px-2.5 py-0.5 font-mono text-xs font-bold text-primary">
                 Space
               </kbd>
               <span>Play / Pause</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <kbd className="rounded-md border-[1.5px] border-ink bg-surface-muted px-2 py-0.5 font-mono text-[11px] font-bold text-primary">
+              <kbd className="rounded-md border-[1.5px] border-ink bg-surface-muted px-2.5 py-0.5 font-mono text-xs font-bold text-primary">
                 Right
               </kbd>
               <span>Step Next</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <kbd className="rounded-md border-[1.5px] border-ink bg-surface-muted px-2 py-0.5 font-mono text-[11px] font-bold text-primary">
+              <kbd className="rounded-md border-[1.5px] border-ink bg-surface-muted px-2.5 py-0.5 font-mono text-xs font-bold text-primary">
                 Left
               </kbd>
               <span>Step Prev</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <kbd className="rounded-md border-[1.5px] border-ink bg-surface-muted px-2 py-0.5 font-mono text-[11px] font-bold text-primary">
+              <kbd className="rounded-md border-[1.5px] border-ink bg-surface-muted px-2.5 py-0.5 font-mono text-xs font-bold text-primary">
                 R
               </kbd>
               <span>Reset</span>
@@ -499,7 +496,7 @@ export function CaseStudyWorkbench({
           <button
             type="button"
             onClick={() => setShortcutsOpen(true)}
-            className="rounded-full border-[1.5px] border-ink bg-surface px-3 py-1 font-mono text-[11px] font-bold text-primary transition hover:bg-surface-muted"
+            className="min-h-[38px] rounded-full border-2 border-ink bg-surface px-3.5 py-1.5 font-mono text-xs font-bold text-primary transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
           >
             View all
           </button>

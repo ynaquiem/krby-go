@@ -1,10 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
   Binary,
   Car,
   Disc3,
@@ -12,7 +11,7 @@ import {
   LayoutGrid,
   Route,
   Trophy,
-  Zap,
+  Target,
 } from "lucide-react";
 import { HeroSection } from "@/components/home/HeroSection";
 import { MiniHanoiPreview } from "@/components/home/MiniHanoiPreview";
@@ -125,7 +124,7 @@ const QUICK_ACCESS_LINKS = [
     copy: "Solve 15 guided challenges.",
     href: "/challenges",
     iconBg: "bg-accent-pink",
-    icon: Zap,
+    icon: Target,
   },
   {
     title: "Leaderboard",
@@ -205,20 +204,20 @@ export default function OverviewHubPage() {
         aria-label="Interactive Labs"
       >
         <div className="flex items-baseline gap-2.5">
-          <h2 className="font-display text-2xl font-bold text-primary">
+          <h2 className="font-display text-2xl font-bold tracking-tight text-primary">
             Interactive Labs
           </h2>
-          <span className="font-mono text-xs text-secondary">5 labs</span>
+          <span className="font-mono text-sm font-semibold text-secondary">5 labs</span>
           <Link
             href="/challenges"
-            className="ml-auto font-mono text-xs font-medium text-primary underline"
+            className="ml-auto font-mono text-sm font-semibold text-primary underline underline-offset-4"
           >
             See all
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {INTERACTIVE_LABS.map((lab) => {
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+          {INTERACTIVE_LABS.map((lab, index) => {
             const TopicIcon = lab.icon;
             const percent = Math.round(
               (lab.challengesCleared / lab.challengesTotal) * 100
@@ -228,25 +227,23 @@ export default function OverviewHubPage() {
               <Link
                 key={lab.slug}
                 href={`/case-studies/${lab.slug}`}
-                className="group flex flex-col overflow-hidden rounded-[18px] border-[2.5px] border-ink bg-surface shadow-brutal-md transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brutal-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+                className={`group flex flex-col overflow-hidden rounded-[18px] border-[2.5px] border-ink bg-surface shadow-brutal-md transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brutal-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${index < 3 ? "lg:col-span-2" : "lg:col-span-3"}`}
               >
                 {/* Illustrated Header */}
                 <div
                   className={`relative h-36 border-b-2 border-ink ${lab.headerBg}`}
                 >
                   <span
-                    className={`absolute left-2.5 top-2.5 z-10 rounded-full border-[1.5px] border-ink px-2.5 py-0.5 font-mono text-[11px] font-bold text-on-accent shadow-brutal-sm ${
-                      lab.tag === "New" ? "bg-accent-mint" : "bg-accent-pink"
+                    className={`absolute left-3 top-3 z-10 rounded-full border-[1.5px] border-ink px-3 py-0.5 font-mono text-xs font-bold text-on-accent shadow-brutal-sm ${
+                      lab.completed
+                        ? "bg-accent-lime"
+                        : lab.tag === "New"
+                          ? "bg-accent-mint"
+                          : "bg-accent-pink"
                     }`}
                   >
-                    {lab.tag}
+                    {lab.completed ? "Completed" : lab.tag}
                   </span>
-
-                  {lab.completed && (
-                    <span className="absolute right-2.5 top-2.5 z-10 rounded-full border-[1.5px] border-ink bg-accent-mint px-2.5 py-0.5 font-mono text-[11px] font-bold text-on-accent">
-                      Completed
-                    </span>
-                  )}
 
                   <LabIllustration kind={lab.kind} />
                 </div>
@@ -257,7 +254,7 @@ export default function OverviewHubPage() {
                     <h3 className="font-display text-base font-bold text-primary">
                       {lab.title}
                     </h3>
-                    <div className="mt-1.5 flex items-center gap-2 text-xs text-secondary">
+                    <div className="mt-1.5 flex items-center gap-2 text-sm text-secondary">
                       <span
                         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink text-on-accent ${lab.iconBg}`}
                       >
@@ -269,11 +266,11 @@ export default function OverviewHubPage() {
 
                   <div className="mt-4 flex items-end justify-between gap-3">
                     <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <div className="flex items-center justify-between gap-2 text-[13px]">
                         <span className="font-sans text-secondary">
                           Challenges cleared
                         </span>
-                        <strong className="font-mono text-[11px] font-bold text-primary">
+                        <strong className="font-mono text-[13px] font-bold text-primary">
                           {lab.challengesCleared} / {lab.challengesTotal}
                         </strong>
                       </div>
@@ -283,16 +280,16 @@ export default function OverviewHubPage() {
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-label={`${lab.title} challenges cleared`}
-                        className="h-1.5 w-full overflow-hidden rounded-full border border-ink bg-canvas"
+                        className="h-2 w-full overflow-hidden rounded-full border-[1.5px] border-ink bg-canvas"
                       >
                         <div
-                          className="h-full bg-accent-mint transition-all duration-300"
+                          className="h-full bg-accent-indigo transition-all duration-300"
                           style={{ width: `${percent}%` }}
                         />
                       </div>
                     </div>
 
-                    <div className="shrink-0 text-right font-mono text-xs leading-tight">
+                    <div className="shrink-0 text-right font-mono text-[13px] leading-snug">
                       <span className="block text-secondary">{lab.level}</span>
                       <strong className="font-bold text-primary">
                         {lab.xp} XP
@@ -305,47 +302,34 @@ export default function OverviewHubPage() {
           })}
         </div>
       </section>
-
       {/* Quick Access Section */}
       <section className="space-y-3.5" aria-label="Quick Access">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-2xl font-bold text-primary">
+          <h2 className="font-display text-2xl font-bold tracking-tight text-primary">
             Quick Access
           </h2>
-          <Link
-            href="/dashboard"
-            className="font-mono text-xs font-medium text-primary underline"
-          >
-            See all
-          </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {QUICK_ACCESS_LINKS.map((item) => {
             const ItemIcon = item.icon;
             return (
               <Link
                 key={item.title}
                 href={item.href}
-                className="flex min-h-[88px] items-center gap-3 rounded-[17px] border-[2.5px] border-ink bg-surface p-3.5 shadow-brutal-md transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brutal-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+                className={`group flex min-h-[96px] items-center justify-between gap-4 rounded-[18px] border-[2.5px] border-ink px-5 py-4 text-on-accent shadow-brutal-md transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brutal-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${item.iconBg}`}
               >
-                <span
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-ink text-on-accent ${item.iconBg}`}
-                >
-                  <ItemIcon className="h-5 w-5" aria-hidden="true" />
-                </span>
                 <div className="min-w-0 flex-1">
-                  <strong className="block truncate font-display text-sm font-bold text-primary">
+                  <strong className="block truncate font-display text-base font-bold tracking-tight text-on-accent">
                     {item.title}
                   </strong>
-                  <p className="mt-0.5 truncate font-sans text-xs text-secondary">
+                  <p className="mt-1 truncate font-sans text-sm font-medium text-on-accent/85">
                     {item.copy}
                   </p>
                 </div>
-                <ArrowRight
-                  className="h-4 w-4 shrink-0 text-primary"
-                  aria-hidden="true"
-                />
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface text-primary transition-transform group-hover:scale-105">
+                  <ItemIcon className="h-5 w-5" aria-hidden="true" />
+                </span>
               </Link>
             );
           })}
