@@ -104,6 +104,7 @@ interface PillIndicator {
   height: number;
   visible: boolean;
   animate: boolean;
+}
 // Added: replaces the hardcoded Maya Chen / Noah Kim / You rows with live data.
 // Avatar colours are assigned by rank, since the API has no colour field.
 const AVATAR_BGS = ['bg-accent-pink', 'bg-accent-lavender', 'bg-accent-yellow'];
