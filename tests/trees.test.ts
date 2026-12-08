@@ -1,5 +1,3 @@
-// Tests for the binary tree and BST builders and the preset data.
-
 import { describe, expect, it } from 'vitest';
 import { BinaryTreeBuilder } from '@/core/dsa/binaryTree';
 import { BinarySearchTreeBuilder } from '@/core/dsa/binarySearchTree';
@@ -370,7 +368,6 @@ describe('TC-TREES: BinarySearchTreeBuilder', () => {
 
 /* ---------- Test-plan coverage: presets validation (presetsAndTheory.ts) ---------- */
 
-// Small helpers for the preset tests.
 const heightOf = (n: { left: unknown; right: unknown } | null): number =>
   n ? 1 + Math.max(heightOf(n.left as never), heightOf(n.right as never)) : 0;
 const splitRaw = (raw: string) => raw.split(',').map((v) => v.trim());
@@ -399,7 +396,7 @@ describe('TC-TREES: BINARY_TREE_PRESETS validation', () => {
       const root = BinaryTreeBuilder.buildBalancedFromInorder(splitRaw(p.rawInput));
       expect(BinaryTreeBuilder.getInorder(root)).toEqual([...p.values]);
       const minHeight = Math.ceil(Math.log2(p.values.length + 1));
-      expect(heightOf(root)).toBe(minHeight); // balanced => minimum possible height
+      expect(heightOf(root)).toBe(minHeight);
     }
   );
 
@@ -570,5 +567,94 @@ describe('TC-TREES: presetsAndTheory constants and algorithm theory', () => {
         expect(proof.steps.length).toBeGreaterThan(0);
       }
     });
+  });
+});
+
+describe('TC-TREES: exam expressions, prefix/postfix, and duplicate-tolerant builders', () => {
+  it('evaluates professor infix examples accurately', () => {
+    expect(
+      BinaryTreeBuilder.getPostorder(
+        BinaryTreeBuilder.buildFromExpression('A*(B^C+D/(E^F+G/H))-I')
+      )
+    ).toEqual(['A', 'B', 'C', '^', 'D', 'E', 'F', '^', 'G', 'H', '/', '+', '/', '+', '*', 'I', '-']);
+
+    expect(
+      BinaryTreeBuilder.getPostorder(
+        BinaryTreeBuilder.buildFromExpression('A-B*C/D+E/F^G+H')
+      )
+    ).toEqual(['A', 'B', 'C', '*', 'D', '/', '-', 'E', 'F', 'G', '^', '/', '+', 'H', '+']);
+  });
+
+  it('builds identical trees from infix, prefix, and postfix notation', () => {
+    const expectedPost = ['A', 'B', '^', 'C', '*', 'D', 'E', 'F', '^', '/', '+', 'G', '-'];
+    expect(
+      BinaryTreeBuilder.getPostorder(
+        BinaryTreeBuilder.buildFromExpression('A ^ B * C + D / E ^ F - G')
+      )
+    ).toEqual(expectedPost);
+    expect(
+      BinaryTreeBuilder.getPostorder(
+        BinaryTreeBuilder.buildFromExpression('- + * ^ A B C / D ^ E F G')
+      )
+    ).toEqual(expectedPost);
+    expect(
+      BinaryTreeBuilder.getPostorder(
+        BinaryTreeBuilder.buildFromExpression('A B ^ C * D E F ^ / + G -')
+      )
+    ).toEqual(expectedPost);
+  });
+
+  it('allows repeated operands and = when allowDuplicates is enabled', () => {
+    const infoRoot = BinaryTreeBuilder.buildFromExpression('I^N*(F/O^R)-M*A+(T/I+O)/N', {
+      allowDuplicates: true,
+    });
+    expect(BinaryTreeBuilder.getPostorder(infoRoot).join('')).toBe('IN^FOR^/*MA*-TI/O+N/+');
+
+    const techRoot = BinaryTreeBuilder.buildFromExpression('(T^E^C+H)/N=O*L^(O+G*Y)', {
+      allowDuplicates: true,
+    });
+    expect(techRoot?.value).toBe('=');
+    expect(BinaryTreeBuilder.getPostorder(techRoot).join('')).toBe('TEC^^H+N/OLOGY*+^*=');
+  });
+
+  it('buildBalancedFromInorderAllowDuplicates preserves repeated characters in inorder', () => {
+    const chars = Array.from('DATASTRUCTURESANDALGORITHM');
+    const root = BinaryTreeBuilder.buildBalancedFromInorderAllowDuplicates(chars);
+    expect(BinaryTreeBuilder.getInorder(root).join('')).toBe('DATASTRUCTURESANDALGORITHM');
+  });
+});
+
+describe('TC-TREES: Preorder/Postorder + Inorder tree reconstruction', () => {
+  it('reconstructs Figure 1 (COMPUTER+SCIENCE) from Preorder + Inorder', () => {
+    const pre = BinaryTreeBuilder.parseTraversalSequence('+MOCTUPERESICNEC');
+    const ino = BinaryTreeBuilder.parseTraversalSequence('COMPUTER+SCIENCE');
+    const root = BinaryTreeBuilder.buildFromPreorderAndInorder(pre, ino)!;
+
+    expect(root.value).toBe('+');
+    expect(root.left!.value).toBe('M');
+    expect(root.right!.value).toBe('E');
+    expect(BinaryTreeBuilder.getInorder(root).join('')).toBe('COMPUTER+SCIENCE');
+    expect(BinaryTreeBuilder.getPreorder(root).join('')).toBe('+MOCTUPERESICNEC');
+    expect(BinaryTreeBuilder.getPostorder(root).join('')).toBe('COPURETMCISCENE+');
+  });
+
+  it('reconstructs Figure 1 (COMPUTER+SCIENCE) from Postorder + Inorder', () => {
+    const post = BinaryTreeBuilder.parseTraversalSequence('COPURETMCISCENE+');
+    const ino = BinaryTreeBuilder.parseTraversalSequence('COMPUTER+SCIENCE');
+    const root = BinaryTreeBuilder.buildFromPostorderAndInorder(post, ino)!;
+
+    expect(root.value).toBe('+');
+    expect(BinaryTreeBuilder.getInorder(root).join('')).toBe('COMPUTER+SCIENCE');
+    expect(BinaryTreeBuilder.getPreorder(root).join('')).toBe('+MOCTUPERESICNEC');
+    expect(BinaryTreeBuilder.getPostorder(root).join('')).toBe('COPURETMCISCENE+');
+  });
+
+  it('throws when traversal lengths mismatch or sequences are inconsistent', () => {
+    expect(() =>
+      BinaryTreeBuilder.buildFromPreorderAndInorder(['A', 'B'], ['A'])
+    ).toThrow(/same length/);
+    expect(() =>
+      BinaryTreeBuilder.buildFromPreorderAndInorder(['A', 'B'], ['C', 'D'])
+    ).toThrow(/valid binary tree/);
   });
 });
