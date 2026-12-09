@@ -192,6 +192,7 @@ A conflict is not an error you caused; it just means two branches touched the sa
 | Vercel Preview shows a blank page | Runtime error | Open browser DevTools (`F12`) -> **Console**, read the first red error |
 | `Text content does not match server-rendered HTML` (hydration warning) | A component read `localStorage`, `Math.random`, or `Date.now` during render | Read browser data through `useSyncExternalStore` or `useEffect`, and return `null` or a skeleton until `isProfileLoaded` |
 | `crypto.randomUUID is not a function` | Testing over plain `http://` (for example a LAN address) | Use `makeClientId()` from `core/dsa/playerProfile.ts` as the fallback |
+| Nickname column still limited to 50 characters | Database still has the old `VARCHAR(50)` column | Run `npx prisma db push` (or apply a migration) so `playerName` becomes `TEXT`. Existing databases need this once |
 | `prisma db push` fails on unique key | Old rows are duplicates for the same `clientId` and challenge | On a DEVELOPMENT database only: `npx prisma db push --force-reset`. Never on production |
 | Maximum update depth exceeded in a store hook | `getSnapshot` returned a new object each call | Return the same cached object until the stored data really changes |
 
@@ -362,7 +363,7 @@ Work is divided vertically by feature and horizontally by design/engineering spe
   app/not-found.tsx
   app/global-error.tsx
   components/home/HeroSection.tsx
-  components/home/MiniHanoiPreview.tsx
+  components/home/DSALabsPreview.tsx
   components/layout/WelcomeNicknameModal.tsx
   components/layout/Sidebar.tsx
   components/layout/CaseStudyHeader.tsx
@@ -582,8 +583,9 @@ After any change to `prisma/schema.prisma` (version 3.1 adds `clientId`, `update
   * [ ] **CS #4 (BST):** Ignores duplicates safely and prints sorted Inorder output.
   * [ ] **CS #5 (Towers of Hanoi):** Blocks illegal drops, animates live Call Stack frames, and solves in `2^N - 1` moves.
   * [ ] **Learning Hubs (`SCR-06` to `SCR-08`):** Dashboard renders the Recharts completion-over-time chart for all 5 labs + Search bar; Challenge Arena lists all 15 tasks; Global Leaderboard composes all 15 Guided Challenge Arena challenges + Hanoi Hall of Fame + Saved Tree Gallery.
-  * [ ] **Passwordless Player Profiles (v3.1):** Nickname is 2 to 20 characters and validated in the browser and by Zod. The modal appears once on `/case-studies/*` and `/challenges`, `Esc` dismisses it for the tab, and a guest name is assigned silently at the first score. Rename keeps the same `clientId`.
+  * [ ] **Passwordless Player Profiles (v3.1):** Nickname must be at least 2 characters with no maximum length, and is validated in the browser and by Zod. The modal appears once on `/case-studies/*` and `/challenges`, `Esc` dismisses it for the tab, and a guest name is assigned silently at the first score. Rename keeps the same `clientId`.
   * [ ] **Personal Bests & Privacy (v3.1):** One row per `clientId` and challenge (or disk count). `POST` returns `201 created`, `200 improved`, or `200 kept_best`. XP comes from `CHALLENGE_CATALOG`. No `GET` or `POST` response contains `clientId`. `x-client-id` is sent only as a header on `GET`.
+  * [ ] **Long Nicknames (v3.1):** `playerName` is an unbounded `String` in Prisma. The leaderboard, Hall of Fame, and Tree Gallery use `max-w-[220px] truncate` with a `title` tooltip and `break-words`, so a very long nickname never stretches the layout.
   * [ ] **Hero, Loading & Offline (v3.1):** Hero fills the viewport and the demo uses the real engine and `HanoiBoardView`. Offline and slow-network banners show the exact texts. Skeletons match real heights. `error.tsx` never shows `error.message`.
   * [ ] **Hydration & Theme Safety (v3.1):** No browser storage, `Math.random`, or `Date.now` during render. Token classes only (no `dark:` color classes, raw hex, or arbitrary shadows). No hydration warnings in the console.
   * [ ] **Simple Learner Copy & Mathematical Accuracy:** Screen descriptions are simple to understand with zero em dashes, and every Theory & Proof explanation is mathematically accurate and easy to follow.
