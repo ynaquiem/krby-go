@@ -20,6 +20,7 @@ import {
   Search,
   Swords,
   Trophy,
+  Users,
   X,
 } from 'lucide-react';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
@@ -51,6 +52,7 @@ const NAV_GROUPS = [
       { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
       { label: 'Challenge Arena', href: '/challenges', icon: Swords },
       { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
+      { label: 'Meet the Team', href: '/team', icon: Users },
     ],
   },
   {
@@ -692,6 +694,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isOpen = isDesktop ? true : mobileOpen;
   const isOverviewHub = pathname === '/';
+  const isTeamPage = pathname === '/team';
+  const hideRightRail = isOverviewHub || isTeamPage;
   // Changed: was a hardcoded 'Alex Singh' fallback.
   const displayName = storedProfile?.playerName ?? 'Guest Learner';
   const displaySeed = storedProfile?.avatarSeed ?? 'default-seed';
@@ -706,6 +710,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     else if (q.includes('tree')) router.push('/case-studies/binary-tree');
     else if (q.includes('hanoi')) router.push('/case-studies/hanoi');
     else if (q.includes('leader')) router.push('/leaderboard');
+    else if (q.includes('team')) router.push('/team');
     else router.push('/challenges');
   };
 
@@ -767,7 +772,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Sidebar isOpen={isOpen} onClose={() => setMobileOpen(false)} />
 
         <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-7">
-          {!isOverviewHub && (
+          {!hideRightRail && (
             <div className="mb-6 flex items-center gap-3">
               <Link
                 href="/"
@@ -793,12 +798,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           )}
 
-          <div key={pathname} className="tab-content-transition">
+          <div key={pathname} className="tab-content-transition flex min-h-full flex-col">
             {children}
           </div>
         </main>
 
-        {!isOverviewHub && (
+        {!hideRightRail && (
           <RightRail playerName={displayName} avatarSeed={displaySeed} />
         )}
       </div>
