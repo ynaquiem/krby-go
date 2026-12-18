@@ -23,7 +23,7 @@ export function EdgeMascot() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 block select-none px-0 md:bottom-4 md:px-6 lg:bottom-8 lg:px-10"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 block select-none px-0 md:bottom-4 md:px-6 lg:bottom-16 lg:px-10"
     >
       <div className="relative mx-auto max-w-[1470px]">
         <svg
@@ -32,7 +32,7 @@ export function EdgeMascot() {
           viewBox="0 0 104 116"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="absolute -right-[14px] bottom-0 origin-bottom-right scale-50 drop-shadow-[3px_4px_0px_var(--shadow-ink)] md:-right-[18px] md:scale-[0.65] lg:-right-[28px] lg:scale-75 xl:-right-[42px] xl:scale-90"
+          className="absolute -right-[14px] bottom-0 origin-bottom-right scale-50 drop-shadow-[3px_4px_0px_var(--shadow-ink)] md:-right-[18px] md:scale-[0.65] lg:-right-[86px] lg:scale-100"
         >
           {/* Back/Top Arm pivoting from shoulder to pull the border like a rope */}
           <g transform={`rotate(${topArmRotate} 38 44)`}>
