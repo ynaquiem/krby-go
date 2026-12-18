@@ -175,7 +175,7 @@ export default function TeamPage() {
                   </div>
 
                   <div>
-                    <h2 className="font-display text-2xl font-bold leading-tight">
+                    <h2 className="font-display whitespace-nowrap text-lg font-bold leading-tight tracking-tight sm:text-xl lg:text-[15px] xl:text-[19px] 2xl:text-2xl">
                       {member.firstName}
                     </h2>
                     <p className="mt-0.5 font-subheading text-xs font-semibold opacity-90">
