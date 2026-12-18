@@ -245,6 +245,7 @@ function HanoiWorkbenchContent() {
             playerName: cleanName,
             diskCount,
             movesUsed: finalMoves,
+            optimalMoves: 2 ** diskCount - 1,
             durationSeconds: Math.max(1, finalSeconds),
           }),
         });
@@ -252,7 +253,7 @@ function HanoiWorkbenchContent() {
         // Non-blocking if offline
       }
 
-      if (activeChallenge && activeChallenge.id.includes(String(diskCount)) || activeChallenge) {
+      if ((activeChallenge && activeChallenge.id.includes(String(diskCount))) || activeChallenge) {
         const verdict = verifyChallenge(activeChallenge.id, {
           caseStudy: 'hanoi',
           diskCount,
