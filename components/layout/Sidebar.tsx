@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -20,6 +20,7 @@ import {
   Search,
   Swords,
   Trophy,
+  Users,
   X,
 } from 'lucide-react';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
@@ -43,6 +44,9 @@ export interface SidebarProps {
   onProfileClick?: () => void;
 }
 
+const TOTAL_CHALLENGES_PER_LAB = 3;
+const PLAYER_PROFILE_STORAGE_KEY = 'dsa_player_profile_v1';
+
 const NAV_GROUPS = [
   {
     heading: 'Explore',
@@ -51,6 +55,7 @@ const NAV_GROUPS = [
       { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
       { label: 'Challenge Arena', href: '/challenges', icon: Swords },
       { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
+      { label: 'Meet the Team', href: '/team', icon: Users },
     ],
   },
   {
@@ -70,7 +75,6 @@ const LATEST_LEARNED: {
   kind: LabIllustrationKind;
   title: string;
   topic: string;
-  progress: number;
   tone: string;
 }[] = [
   {
@@ -78,7 +82,6 @@ const LATEST_LEARNED: {
     kind: 'stack',
     title: 'Stack Garage',
     topic: 'LIFO mechanics',
-    progress: 68,
     tone: 'bg-accent-lavender',
   },
   {
@@ -86,7 +89,6 @@ const LATEST_LEARNED: {
     kind: 'bst',
     title: 'Search Tree / BST',
     topic: 'Fast lookup',
-    progress: 42,
     tone: 'bg-accent-mint',
   },
   {
@@ -94,7 +96,6 @@ const LATEST_LEARNED: {
     kind: 'tree',
     title: 'Binary Tree',
     topic: 'Tree traversal',
-    progress: 24,
     tone: 'bg-accent-pink',
   },
 ];
@@ -124,6 +125,31 @@ interface TopLearner {
   xp: string;
   bg: string;
   isYou: boolean;
+}
+
+interface StoredCompletionEntry {
+  challengeId?: string;
+  labSlug?: string;
+}
+
+function readStoredCompletions(): StoredCompletionEntry[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(PLAYER_PROFILE_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return [];
+    const record = parsed as Record<string, unknown>;
+    const list =
+      (Array.isArray(record.challengeCompletions) && record.challengeCompletions) ||
+      (Array.isArray(record.completions) && record.completions) ||
+      [];
+    return list.filter((entry): entry is StoredCompletionEntry =>
+      Boolean(entry && typeof entry === 'object')
+    );
+  } catch {
+    return [];
+  }
 }
 
 // Sums xpEarned per playerName (clientId is stripped by the API), sorts by total XP,
@@ -272,19 +298,19 @@ export function Sidebar({
           <Link
             href="/"
             onClick={onClose}
-            aria-label="DSA.LAB Home"
-            className="rounded-lg font-display text-2xl font-bold leading-none tracking-tight text-primary transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+            aria-label="KRBY.GO Home"
+            className="min-w-0 shrink-0 rounded-lg font-display text-2xl font-bold leading-none tracking-tight text-primary transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
           >
             {isCollapsed ? (
               <>
-                <span>D</span>
+                <span>K</span>
                 <span className="text-accent-indigo">.</span>
               </>
             ) : (
               <>
-                <span>DSA</span>
+                <span>KRBY</span>
                 <span className="text-accent-indigo">.</span>
-                <span>LAB</span>
+                <span>GO</span>
                 <span className="text-accent-coral">.</span>
               </>
             )}
@@ -295,7 +321,7 @@ export function Sidebar({
             type="button"
             onClick={() => setIsCollapsed((prev) => !prev)}
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden h-7 w-7 items-center justify-center rounded-full border-2 border-ink bg-surface-muted text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-accent-yellow/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo md:flex"
+            className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-muted text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-accent-yellow/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo md:flex"
           >
             {isCollapsed ? (
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -486,8 +512,44 @@ function RightRail({
 }) {
   // Added: live top learners. Empty until the fetch succeeds, which shows the empty state.
   const [topLearners, setTopLearners] = useState<TopLearner[]>([]);
+  const [completions, setCompletions] = useState<StoredCompletionEntry[]>([]);
   // fetchWithClientId(url, clientId, init) takes the client id as its 2nd argument.
   const { clientId } = useLearnerProgress().profile;
+
+  useEffect(() => {
+    const syncCompletions = () => {
+      setCompletions(readStoredCompletions());
+    };
+    syncCompletions();
+    const unsubscribe = subscribeProfileStore(syncCompletions);
+    window.addEventListener('storage', syncCompletions);
+    return () => {
+      unsubscribe();
+      window.removeEventListener('storage', syncCompletions);
+    };
+  }, [clientId]);
+
+  const progressBySlug = useMemo(() => {
+    const counts = new Map<string, Set<string>>();
+
+    for (const c of completions) {
+      const slug =
+        c.labSlug?.trim() ||
+        c.challengeId
+          ?.replace(/-(beginner|intermediate|advanced|boss)-\d+$/, '')
+          .replace(/-\d+$/, '');
+      if (!slug) continue;
+      if (!counts.has(slug)) counts.set(slug, new Set());
+      counts.get(slug)!.add(c.challengeId ?? `${slug}-${counts.get(slug)!.size + 1}`);
+    }
+
+    return (slug: string) => {
+      const done = counts.get(slug)?.size ?? 0;
+      return Math.min(100, Math.round((done / TOTAL_CHALLENGES_PER_LAB) * 100));
+    };
+  }, [completions]);
+
+  const hanoiProgress = progressBySlug('hanoi');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -563,51 +625,59 @@ function RightRail({
                   Recursion · Part 04
                 </p>
               </div>
-              <span className="font-mono text-xs font-bold text-primary">82%</span>
+              <span className="font-mono text-xs font-bold text-primary">
+                {hanoiProgress}%
+              </span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full border border-ink bg-surface">
-              <div className="h-full w-[82%] bg-accent-indigo" />
+              <div
+                className="h-full bg-accent-indigo transition-all"
+                style={{ width: `${hanoiProgress}%` }}
+              />
             </div>
           </div>
         </Link>
 
         {/* Compact Latest List */}
         <div className="space-y-2">
-          {LATEST_LEARNED.map((item) => (
-            <Link
-              key={item.slug}
-              href={`/case-studies/${item.slug}`}
-              className="group flex items-center gap-2.5 rounded-xl border-2 border-ink bg-canvas p-1.5 transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted/80 hover:shadow-brutal-sm"
-            >
-              <div
-                className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-ink ${item.tone}`}
+          {LATEST_LEARNED.map((item) => {
+            const progress = progressBySlug(item.slug);
+            return (
+              <Link
+                key={item.slug}
+                href={`/case-studies/${item.slug}`}
+                className="group flex items-center gap-2.5 rounded-xl border-2 border-ink bg-canvas p-1.5 transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted/80 hover:shadow-brutal-sm"
               >
-                <LabIllustration
-                  kind={item.kind}
-                  className="h-full w-full scale-125 transition-transform duration-200 group-hover:scale-135"
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-subheading text-xs font-bold text-primary transition-colors group-hover:text-accent-indigo">
-                  {item.title}
-                </p>
-                <p className="truncate font-sans text-[11px] text-secondary">
-                  {item.topic}
-                </p>
-                <div className="mt-1 flex items-center gap-1.5">
-                  <div className="h-1 flex-1 overflow-hidden rounded-full border border-ink bg-surface">
-                    <div
-                      className="h-full bg-accent-yellow"
-                      style={{ width: `${item.progress}%` }}
-                    />
-                  </div>
-                  <span className="font-mono text-[10px] font-bold text-primary">
-                    {item.progress}%
-                  </span>
+                <div
+                  className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-ink ${item.tone}`}
+                >
+                  <LabIllustration
+                    kind={item.kind}
+                    className="h-full w-full scale-125 transition-transform duration-200 group-hover:scale-135"
+                  />
                 </div>
-              </div>
-            </Link>
-          ))}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-subheading text-xs font-bold text-primary transition-colors group-hover:text-accent-indigo">
+                    {item.title}
+                  </p>
+                  <p className="truncate font-sans text-[11px] text-secondary">
+                    {item.topic}
+                  </p>
+                  <div className="mt-1 flex items-center gap-1.5">
+                    <div className="h-1 flex-1 overflow-hidden rounded-full border border-ink bg-surface">
+                      <div
+                        className="h-full bg-accent-yellow transition-all"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                    <span className="font-mono text-[10px] font-bold text-primary">
+                      {progress}%
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
@@ -692,6 +762,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isOpen = isDesktop ? true : mobileOpen;
   const isOverviewHub = pathname === '/';
+  const isTeamPage = pathname === '/team';
+  const hideRightRail = isOverviewHub || isTeamPage;
   // Changed: was a hardcoded 'Alex Singh' fallback.
   const displayName = storedProfile?.playerName ?? 'Guest Learner';
   const displaySeed = storedProfile?.avatarSeed ?? 'default-seed';
@@ -706,6 +778,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     else if (q.includes('tree')) router.push('/case-studies/binary-tree');
     else if (q.includes('hanoi')) router.push('/case-studies/hanoi');
     else if (q.includes('leader')) router.push('/leaderboard');
+    else if (q.includes('team')) router.push('/team');
     else router.push('/challenges');
   };
 
@@ -749,10 +822,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             href="/"
             className="font-display text-xl font-bold text-primary transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
           >
-            <span>DSA</span>
-            <span className="text-accent-indigo">.</span>
-            <span>LAB</span>
-            <span className="text-accent-coral">.</span>
+            <span>KRBY</span>
+                <span className="text-accent-indigo">.</span>
+                <span>GO</span>
+                <span className="text-accent-coral">.</span>
           </Link>
           <button
             type="button"
@@ -767,7 +840,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Sidebar isOpen={isOpen} onClose={() => setMobileOpen(false)} />
 
         <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-7">
-          {!isOverviewHub && (
+          {!hideRightRail && (
             <div className="mb-6 flex items-center gap-3">
               <Link
                 href="/"
@@ -793,18 +866,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           )}
 
-          <div key={pathname} className="tab-content-transition">
+          <div key={pathname} className="tab-content-transition flex min-h-full flex-col">
             {children}
           </div>
         </main>
 
-        {!isOverviewHub && (
+        {!hideRightRail && (
           <RightRail playerName={displayName} avatarSeed={displaySeed} />
         )}
       </div>
 
       <footer className="relative z-10 mt-4 hidden text-center text-xs font-medium tracking-normal text-secondary [font-family:var(--font-jakarta),sans-serif] md:block">
-        {"\u00A9 2026 DSA.LAB. All rights reserved."}
+        {"\u00A9 2026 KRBY.GO. All rights reserved."}
       </footer>
 
       <WelcomeNicknameModal />

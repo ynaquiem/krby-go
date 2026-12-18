@@ -202,7 +202,7 @@ export function WelcomeNicknameModal() {
     showToast(
       mode === 'rename'
         ? `Nickname updated to ${check.name}!`
-        : `Welcome to DSA.LAB, ${check.name}!`,
+        : `Welcome to KRBY.GO, ${check.name}!`,
       'success'
     );
     setIsOpen(false);
@@ -216,7 +216,7 @@ export function WelcomeNicknameModal() {
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title={mode === 'rename' ? 'Edit Player Nickname' : 'Welcome to DSA.LAB!'}
+      title={mode === 'rename' ? 'Edit Player Nickname' : 'Welcome to KRBY.GO!'}
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <p className="font-sans text-sm text-secondary">
