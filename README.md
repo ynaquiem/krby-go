@@ -1,7 +1,7 @@
 <div align="center">
 
-<!-- Neobrutalist Kirby-Themed Header Banner -->
-<img src="https://capsule-render.vercel.app/api?type=rect&color=FF8FAB&height=200&section=header&text=KRBY.GO&fontSize=72&fontColor=000000&fontAlignY=45&desc=DSA%20Interactive%20Learning%20Platform&descAlignY=72&descSize=22&stroke=000000&strokeWidth=6" alt="KRBY.GO Banner" width="100%" />
+<!-- Header Banner -->
+<img src="https://capsule-render.vercel.app/api?type=rect&color=F7B9CC&height=200&section=header&text=KRBY.GO&fontSize=76&fontColor=2B2925&fontAlignY=43&desc=DSA%20Interactive%20Learning%20Platform&descAlignY=72&descSize=22&stroke=2B2925&strokeWidth=8" alt="KRBY.GO Banner" width="100%" />
 
 <br />
 
@@ -9,20 +9,20 @@
 
 <br /><br />
 
-**An interactive Computer Science learning studio wrapped in a playful, high-contrast neobrutalist UI.**  
-Built with Next.js App Router, TypeScript, Tailwind CSS, Recharts, Motion, Zod, and Prisma/PostgreSQL.
+**A Computer Engineering final project for Data Structures and Algorithms.**  
+An interactive Computer Science learning studio built with Next.js App Router, TypeScript, Tailwind CSS, Recharts, Motion, Zod, and Prisma/PostgreSQL.
 
 <br />
 
-<!-- Live & Status Badges (Flat / Neobrutalist Style) -->
+<!-- Action & Status Badges -->
 <a href="https://krby-go.vercel.app/">
-  <img src="https://img.shields.io/badge/LIVE_DEMO-krby--go.vercel.app-FF8FAB?style=for-the-badge&logo=vercel&logoColor=000000&labelColor=000000&color=FFD93D" alt="Live Demo" />
+  <img src="https://img.shields.io/badge/LIVE_DEMO-krby--go.vercel.app-D4FF33?style=for-the-badge&logo=vercel&logoColor=FBF3E2&labelColor=2B2925" alt="Live Demo" />
 </a>
 <a href="https://github.com/ynaquiem/dsa-learning-platform/blob/main/LICENSE">
-  <img src="https://img.shields.io/badge/LICENSE-MIT-6BCB77?style=for-the-badge&labelColor=000000" alt="MIT License" />
+  <img src="https://img.shields.io/badge/LICENSE-MIT-9ED6CE?style=for-the-badge&labelColor=2B2925" alt="MIT License" />
 </a>
-<img src="https://img.shields.io/badge/WORKBENCHES-5_INTERACTIVE-FF8FAB?style=for-the-badge&labelColor=000000" alt="5 Interactive Workbenches" />
-<img src="https://img.shields.io/badge/CHALLENGES-15_ARENA_LEVELS-8ECAE6?style=for-the-badge&labelColor=000000" alt="15 Challenge Arena Levels" />
+<img src="https://img.shields.io/badge/WORKBENCHES-5_INTERACTIVE-FFC93C?style=for-the-badge&labelColor=2B2925" alt="5 Interactive Workbenches" />
+<img src="https://img.shields.io/badge/CHALLENGES-15_ARENA_LEVELS-B6C3F5?style=for-the-badge&labelColor=2B2925" alt="15 Challenge Arena Levels" />
 
 <br /><br />
 
@@ -32,9 +32,9 @@ Built with Next.js App Router, TypeScript, Tailwind CSS, Recharts, Motion, Zod, 
 
 ---
 
-## What Is KRBY.GO?
+## Overview
 
-**KRBY.GO** turns classic Data Structures & Algorithms concepts into hands-on, visual sandboxes. Instead of static textbook diagrams, every topic runs inside a unified **3-Mode Workbench** so learners can watch algorithms execute step-by-step, solve auto-graded challenges, and review proofs in one place.
+**KRBY.GO** is a **Computer Engineering final project for Data Structures and Algorithms** that turns core CS concepts into hands-on, visual sandboxes. Instead of static textbook diagrams, every topic runs inside a unified **3-Mode Workbench** so learners can step through algorithm execution, solve auto-graded challenges, and inspect proofs in one place.
 
 ---
 
@@ -91,7 +91,7 @@ Built with Next.js App Router, TypeScript, Tailwind CSS, Recharts, Motion, Zod, 
 | **Queue Parking** | `/case-studies/queue-parking` | FIFO operations, enqueue/dequeue simulation |
 | **Stack Parking** | `/case-studies/stack-parking` | LIFO operations, push/pop simulation |
 
-> **Plus:** `/dashboard` (Mastery Analytics), `/challenges` (15-Challenge Arena), `/leaderboard` (Global Standings & Saved Tree Gallery), and `/team` (Meet the Team).
+> **Additional Routes:** `/dashboard` (Mastery Analytics), `/challenges` (15-Challenge Arena), `/leaderboard` (Global Standings & Saved Tree Gallery), and `/team` (Meet the Team).
 
 ---
 
@@ -99,14 +99,14 @@ Built with Next.js App Router, TypeScript, Tailwind CSS, Recharts, Motion, Zod, 
 
 <div align="center">
 
-![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-FF8FAB?style=for-the-badge&logo=tailwindcss&logoColor=000000)
-![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white)
-![Supabase PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-6BCB77?style=for-the-badge&logo=postgresql&logoColor=000000)
-![Zod](https://img.shields.io/badge/Zod-4-3068B7?style=for-the-badge&logo=zod&logoColor=white)
-![Recharts](https://img.shields.io/badge/Recharts-FFD93D?style=for-the-badge&logoColor=000000)
-![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)
+![Next.js](https://img.shields.io/badge/NEXT.JS-2B2925?style=for-the-badge&logo=nextdotjs&logoColor=FBF3E2)
+![TypeScript](https://img.shields.io/badge/TYPESCRIPT-8CC8F5?style=for-the-badge&logo=typescript&logoColor=2B2925)
+![Tailwind CSS](https://img.shields.io/badge/TAILWIND_CSS-6B5CE7?style=for-the-badge&logo=tailwindcss&logoColor=FFFFFF)
+![Prisma](https://img.shields.io/badge/PRISMA-B6C3F5?style=for-the-badge&logo=prisma&logoColor=2B2925)
+![Supabase PostgreSQL](https://img.shields.io/badge/POSTGRESQL-9ED6CE?style=for-the-badge&logo=postgresql&logoColor=2B2925)
+![Zod](https://img.shields.io/badge/ZOD-FFC93C?style=for-the-badge&logo=zod&logoColor=2B2925)
+![Recharts](https://img.shields.io/badge/RECHARTS-F4806F?style=for-the-badge&logoColor=2B2925)
+![Vitest](https://img.shields.io/badge/VITEST-D4FF33?style=for-the-badge&logo=vitest&logoColor=2B2925)
 
 </div>
 
