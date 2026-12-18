@@ -1,4 +1,4 @@
-﻿export default function Loading() {
+export default function Loading() {
   return (
     <div
       role="status"
@@ -56,11 +56,11 @@
       `}</style>
 
       <div className="flex w-full max-w-xl flex-col items-center rounded-3xl border-[3px] border-ink bg-canvas px-6 py-9 text-center shadow-brutal-lg sm:px-12 sm:py-11">
-        {/* DSA.LAB. Wordmark */}
+        {/* KRBY.GO. Wordmark */}
         <div className="font-display text-xl font-extrabold tracking-tight text-primary">
-          <span>DSA</span>
+          <span>KRBY</span>
           <span className="text-accent-indigo">.</span>
-          <span>LAB</span>
+          <span>GO</span>
           <span className="text-accent-coral">.</span>
         </div>
 

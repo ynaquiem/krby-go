@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import Link from 'next/link';
 import React, { useEffect } from 'react';
@@ -11,7 +11,7 @@ export interface GlobalErrorProps {
 
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
   useEffect(() => {
-    console.error('[DSA.LAB Global Error]', error);
+    console.error('[KRBY.GO Global Error]', error);
   }, [error]);
 
   const errorCode = `ERR-${error.digest ?? 'LOCAL'}`;

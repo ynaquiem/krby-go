@@ -39,7 +39,7 @@ const plusJakartaFooter = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "DSA.LAB | Interactive Data Structures & Algorithms Workbench",
+  title: "KRBY.GO | Interactive Data Structures & Algorithms Workbench",
   description:
     "Watch stacks, queues, trees, and recursion run one step at a time.",
 };

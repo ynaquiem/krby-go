@@ -243,7 +243,7 @@ flowchart TD
 ┌───────────────────────────────────────────────────────────────────────────────────┐
 │ COLLAPSIBLE SIDEBAR (250px) │ WORKBENCH HEADER BAR (64px)                         │
 │                             │ [Case Study Title] [Paradigm Pill]                  │
-│ [Logo: DSA.LAB]             │ [Visualizer] [Challenge] [Theory & Proof]           │
+│ [Logo: KRBY.GO]             │ [Visualizer] [Challenge] [Theory & Proof]           │
 │ [Avatar] Name [Pencil]      │                                                     │
 │                             ├─────────────────────────────────────────────────────┤
 │ PLATFORM HUBS               │ WORKSPACE STAGE (max-w-6xl mx-auto px-4 md:px-8)    │
@@ -351,7 +351,7 @@ Built on the existing `Modal` primitive. Mounted once in `app/layout.tsx` inside
 
 | Part | Welcome mode (first visit) | Rename mode (pencil button) |
 | :--- | :--- | :--- |
-| Title | "Welcome to DSA.LAB" | "Change your nickname" |
+| Title | "Welcome to KRBY.GO" | "Change your nickname" |
 | Body | "Pick a nickname for the leaderboard. No account or password needed." | "Your scores keep their place. Only the name changes." |
 | Field | Text input with live `AvatarBadge` preview (initial `?` when empty) | Same |
 | Helper text | "At least 2 characters (unlimited length). Letters, numbers, spaces, and . _ - # only." and a live counter showing the length (for example `7 chars`) | Same |

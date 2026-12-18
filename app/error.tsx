@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
@@ -13,7 +13,7 @@ export interface SegmentErrorProps {
 
 export default function SegmentError({ error, reset }: SegmentErrorProps) {
   useEffect(() => {
-    console.error('[DSA.LAB Segment Error]', error);
+    console.error('[KRBY.GO Segment Error]', error);
   }, [error]);
 
   const errorCode = `ERR-${error.digest ?? 'LOCAL'}`;
