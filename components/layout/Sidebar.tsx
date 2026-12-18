@@ -240,7 +240,6 @@ export function Sidebar({
     return () => observer.disconnect();
   }, [pathname, isCollapsed, isOpen]);
 
-  if (!isOpen) return null;
 
   const activeName =
     nickname ?? (storedProfile?.onboarded ? storedProfile.playerName : undefined);
@@ -281,11 +280,11 @@ export function Sidebar({
       <div
         onClick={onClose}
         aria-hidden="true"
-        className="fixed inset-0 z-30 bg-black/50 transition-opacity duration-200 md:hidden"
+        className={`fixed inset-0 z-30 bg-black/50 transition-opacity duration-300 ease-out md:hidden ${isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
       />
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r-2 border-ink bg-surface pb-5 pt-7 font-sans text-primary shadow-brutal-lg transition-[width] duration-200 md:static md:min-h-full md:shadow-none ${
+        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r-2 border-ink bg-surface pb-5 pt-7 font-sans text-primary shadow-brutal-lg transition-[transform,width] duration-300 ease-out md:static md:min-h-full md:translate-x-0 md:shadow-none ${isOpen ? 'translate-x-0' : '-translate-x-full'} ${
           isCollapsed ? 'w-20 px-3' : 'w-[225px] px-4'
         }`}
       >
@@ -428,74 +427,8 @@ export function Sidebar({
           ))}
         </nav>
 
-        {/* Bottom Profile Pill & Theme Toggle */}
-        <div className="mt-auto space-y-2.5 pt-4">
-          {!isHydrated ? (
-            <div
-              aria-busy="true"
-              className="h-14 w-full animate-pulse rounded-2xl border-2 border-ink/30 bg-surface-muted"
-            >
-              <span className="sr-only">Loading profile</span>
-            </div>
-          ) : activeName ? (
-            isCollapsed ? (
-              <button
-                type="button"
-                onClick={() => handleProfileAction('rename')}
-                aria-label={`Player ${activeName} — Edit nickname`}
-                title={`${activeName} (Edit nickname)`}
-                className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-ink bg-canvas shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted/70 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
-              >
-                <AvatarBadge seed={activeSeed} name={activeName} size="sm" />
-              </button>
-            ) : (
-              <div className="flex min-h-[54px] items-center justify-between gap-2 rounded-2xl border-2 border-ink bg-canvas px-2.5 py-1.5 shadow-brutal-sm transition hover:bg-surface-muted/50">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <AvatarBadge seed={activeSeed} name={activeName} size="sm" />
-                  <div className="min-w-0">
-                    <p className="truncate font-subheading text-sm font-bold leading-5 text-primary">
-                      {activeName}
-                    </p>
-                    <p className="truncate font-sans text-xs text-secondary">
-                      Player profile
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleProfileAction('rename')}
-                  aria-label="Edit nickname"
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-ink bg-surface text-primary transition hover:-translate-y-0.5 hover:bg-accent-yellow hover:text-on-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
-                >
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            )
-          ) : (
-            <button
-              type="button"
-              onClick={() => handleProfileAction('welcome')}
-              aria-label="Choose a nickname"
-              className={`group flex min-h-[54px] w-full items-center rounded-2xl border-2 border-ink bg-canvas text-left text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted/70 active:translate-x-0 active:translate-y-0 active:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo ${
-                isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5 py-1.5'
-              }`}
-            >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-accent-lime text-on-accent transition-transform duration-200 group-hover:scale-105">
-                <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
-              </span>
-              {!isCollapsed && (
-                <div className="min-w-0 flex-1">
-                  <span className="block truncate font-subheading text-sm font-bold text-primary">
-                    Choose a nickname
-                  </span>
-                  <span className="block truncate font-sans text-xs text-secondary">
-                    Set up your player profile
-                  </span>
-                </div>
-              )}
-            </button>
-          )}
-
+        {/* Theme Toggle */}
+        <div className="mt-auto pt-4">
           <ThemeToggle collapsed={isCollapsed} />
         </div>
       </aside>
@@ -571,24 +504,30 @@ function RightRail({
   return (
     <aside
       aria-label="Player Progress & Top Learners"
-      className="hidden w-[310px] shrink-0 flex-col gap-6 border-l-2 border-ink bg-surface px-5 py-6 xl:flex"
+      className="flex w-full shrink-0 flex-col gap-6 border-t-2 border-ink bg-surface px-5 py-6 xl:w-[310px] xl:border-l-2 xl:border-t-0"
     >
-      {/* Profile Header */}
-      <div className="flex items-center gap-3 rounded-2xl p-1.5 transition hover:bg-surface-muted/60">
+      {/* Profile Header (clickable to set/change nickname) */}
+      <button
+        type="button"
+        onClick={() => openNicknameModal(playerName === 'Guest Learner' ? 'welcome' : 'rename')}
+        aria-label={playerName === 'Guest Learner' ? 'Choose a nickname' : `Player ${playerName} - Edit nickname`}
+        title={playerName === 'Guest Learner' ? 'Click to set a nickname' : 'Click to edit nickname'}
+        className="flex w-full cursor-pointer items-center gap-3 rounded-2xl p-1.5 text-left transition hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+      >
         <AvatarBadge seed={avatarSeed} name={playerName} size="md" />
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-display text-sm font-bold text-primary">
             {playerName}
           </h2>
           <p className="truncate font-sans text-xs text-secondary">
-            Keep the momentum going
+            {playerName === 'Guest Learner' ? 'Click to set nickname' : 'Keep the momentum going'}
           </p>
         </div>
         <span
           aria-label="Online"
           className="h-2.5 w-2.5 shrink-0 rounded-full border border-ink bg-[#62da83]"
         />
-      </div>
+      </button>
 
       {/* Latest Learned */}
       <section className="space-y-3">
