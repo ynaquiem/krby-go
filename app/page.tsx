@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,11 +15,14 @@ import {
 } from "lucide-react";
 import { HeroSection } from "@/components/home/HeroSection";
 import { MiniHanoiPreview } from "@/components/home/MiniHanoiPreview";
+import { subscribeProfileStore } from "@/components/layout/WelcomeNicknameModal";
 import {
   LabIllustration,
   type LabIllustrationKind,
 } from "@/components/ui/LabIllustration";
 import type { CaseStudySlug } from "@/core/types/dsa.types";
+
+const PLAYER_PROFILE_STORAGE_KEY = "dsa_player_profile_v1";
 
 interface InteractiveLabItem {
   slug: CaseStudySlug;
@@ -29,10 +32,8 @@ interface InteractiveLabItem {
   level: string;
   xp: number;
   tag: "Featured" | "New";
-  completed?: boolean;
   headerBg: string;
   iconBg: string;
-  challengesCleared: number;
   challengesTotal: number;
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 }
@@ -46,10 +47,8 @@ const INTERACTIVE_LABS: InteractiveLabItem[] = [
     level: "Beginner",
     xp: 120,
     tag: "Featured",
-    completed: true,
     headerBg: "bg-accent-lavender",
     iconBg: "bg-accent-lavender",
-    challengesCleared: 3,
     challengesTotal: 3,
     icon: Car,
   },
@@ -63,7 +62,6 @@ const INTERACTIVE_LABS: InteractiveLabItem[] = [
     tag: "New",
     headerBg: "bg-accent-yellow",
     iconBg: "bg-accent-yellow",
-    challengesCleared: 2,
     challengesTotal: 3,
     icon: Route,
   },
@@ -77,7 +75,6 @@ const INTERACTIVE_LABS: InteractiveLabItem[] = [
     tag: "Featured",
     headerBg: "bg-accent-pink",
     iconBg: "bg-accent-pink",
-    challengesCleared: 2,
     challengesTotal: 3,
     icon: Binary,
   },
@@ -91,7 +88,6 @@ const INTERACTIVE_LABS: InteractiveLabItem[] = [
     tag: "New",
     headerBg: "bg-accent-mint",
     iconBg: "bg-accent-mint",
-    challengesCleared: 1,
     challengesTotal: 3,
     icon: GitFork,
   },
@@ -105,7 +101,6 @@ const INTERACTIVE_LABS: InteractiveLabItem[] = [
     tag: "New",
     headerBg: "bg-accent-lavender",
     iconBg: "bg-accent-lavender",
-    challengesCleared: 1,
     challengesTotal: 3,
     icon: Disc3,
   },
@@ -135,6 +130,31 @@ const QUICK_ACCESS_LINKS = [
   },
 ] as const;
 
+interface StoredCompletionEntry {
+  challengeId?: string;
+  labSlug?: string;
+}
+
+function readStoredCompletions(): StoredCompletionEntry[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(PLAYER_PROFILE_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return [];
+    const record = parsed as Record<string, unknown>;
+    const list =
+      (Array.isArray(record.challengeCompletions) && record.challengeCompletions) ||
+      (Array.isArray(record.completions) && record.completions) ||
+      [];
+    return list.filter((entry): entry is StoredCompletionEntry =>
+      Boolean(entry && typeof entry === "object")
+    );
+  } catch {
+    return [];
+  }
+}
+
 function hasCompletedOnboarding(): boolean {
   if (typeof window === "undefined") return false;
   try {
@@ -154,6 +174,40 @@ function hasCompletedOnboarding(): boolean {
 
 export default function OverviewHubPage() {
   const router = useRouter();
+  const [completions, setCompletions] = useState<StoredCompletionEntry[]>([]);
+
+  useEffect(() => {
+    const syncCompletions = () => {
+      setCompletions(readStoredCompletions());
+    };
+    syncCompletions();
+    const unsubscribe = subscribeProfileStore(syncCompletions);
+    window.addEventListener("storage", syncCompletions);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("storage", syncCompletions);
+    };
+  }, []);
+
+  const clearedBySlug = useMemo(() => {
+    const counts = new Map<string, Set<string>>();
+
+    for (const c of completions) {
+      const slug =
+        c.labSlug?.trim() ||
+        c.challengeId
+          ?.replace(/-(beginner|intermediate|advanced|boss)-\d+$/, "")
+          .replace(/-\d+$/, "");
+      if (!slug) continue;
+      if (!counts.has(slug)) counts.set(slug, new Set());
+      counts
+        .get(slug)!
+        .add(c.challengeId ?? `${slug}-${counts.get(slug)!.size + 1}`);
+    }
+
+    return (slug: string, total: number) =>
+      Math.min(total, counts.get(slug)?.size ?? 0);
+  }, [completions]);
 
   const scrollToCaseStudies = useCallback(() => {
     const target = document.getElementById("case-studies-grid");
@@ -219,9 +273,9 @@ export default function OverviewHubPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
           {INTERACTIVE_LABS.map((lab, index) => {
             const TopicIcon = lab.icon;
-            const percent = Math.round(
-              (lab.challengesCleared / lab.challengesTotal) * 100
-            );
+            const cleared = clearedBySlug(lab.slug, lab.challengesTotal);
+            const isCompleted = cleared >= lab.challengesTotal;
+            const percent = Math.round((cleared / lab.challengesTotal) * 100);
 
             return (
               <Link
@@ -235,14 +289,14 @@ export default function OverviewHubPage() {
                 >
                   <span
                     className={`absolute left-3 top-3 z-10 rounded-full border-[1.5px] border-ink px-3 py-0.5 font-mono text-xs font-bold text-on-accent shadow-brutal-sm ${
-                      lab.completed
+                      isCompleted
                         ? "bg-accent-lime"
                         : lab.tag === "New"
                           ? "bg-accent-mint"
                           : "bg-accent-pink"
                     }`}
                   >
-                    {lab.completed ? "Completed" : lab.tag}
+                    {isCompleted ? "Completed" : lab.tag}
                   </span>
 
                   <LabIllustration kind={lab.kind} />
@@ -271,7 +325,7 @@ export default function OverviewHubPage() {
                           Challenges cleared
                         </span>
                         <strong className="font-mono text-[13px] font-bold text-primary">
-                          {lab.challengesCleared} / {lab.challengesTotal}
+                          {cleared} / {lab.challengesTotal}
                         </strong>
                       </div>
                       <div
@@ -338,4 +392,3 @@ export default function OverviewHubPage() {
     </div>
   );
 }
-
