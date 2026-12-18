@@ -187,7 +187,7 @@ export default function TeamPage() {
                   </div>
 
                   <p className="mt-8 font-mono text-[10px] font-bold uppercase tracking-wider opacity-75">
-                    DSA.LAB
+                    KRBY.GO
                   </p>
                 </div>
               </article>

@@ -298,19 +298,19 @@ export function Sidebar({
           <Link
             href="/"
             onClick={onClose}
-            aria-label="DSA.LAB Home"
-            className="rounded-lg font-display text-2xl font-bold leading-none tracking-tight text-primary transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
+            aria-label="KRBY.GO Home"
+            className="min-w-0 shrink-0 rounded-lg font-display text-2xl font-bold leading-none tracking-tight text-primary transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
           >
             {isCollapsed ? (
               <>
-                <span>D</span>
+                <span>K</span>
                 <span className="text-accent-indigo">.</span>
               </>
             ) : (
               <>
-                <span>DSA</span>
+                <span>KRBY</span>
                 <span className="text-accent-indigo">.</span>
-                <span>LAB</span>
+                <span>GO</span>
                 <span className="text-accent-coral">.</span>
               </>
             )}
@@ -321,7 +321,7 @@ export function Sidebar({
             type="button"
             onClick={() => setIsCollapsed((prev) => !prev)}
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden h-7 w-7 items-center justify-center rounded-full border-2 border-ink bg-surface-muted text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-accent-yellow/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo md:flex"
+            className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-muted text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-accent-yellow/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo md:flex"
           >
             {isCollapsed ? (
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -822,10 +822,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             href="/"
             className="font-display text-xl font-bold text-primary transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-indigo"
           >
-            <span>DSA</span>
-            <span className="text-accent-indigo">.</span>
-            <span>LAB</span>
-            <span className="text-accent-coral">.</span>
+            <span>KRBY</span>
+                <span className="text-accent-indigo">.</span>
+                <span>GO</span>
+                <span className="text-accent-coral">.</span>
           </Link>
           <button
             type="button"
@@ -877,7 +877,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <footer className="relative z-10 mt-4 hidden text-center text-xs font-medium tracking-normal text-secondary [font-family:var(--font-jakarta),sans-serif] md:block">
-        {"\u00A9 2026 DSA.LAB. All rights reserved."}
+        {"\u00A9 2026 KRBY.GO. All rights reserved."}
       </footer>
 
       <WelcomeNicknameModal />
