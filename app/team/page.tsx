@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import React from 'react';
 
 interface TeamMember {
@@ -145,11 +146,15 @@ export default function TeamPage() {
 
                   {/* Portrait flush to bottom */}
                   {member.photo ? (
-                    <img
-                      src={member.photo}
-                      alt={member.name}
-                      className="h-56 w-full object-contain object-bottom"
-                    />
+                    <div className="relative h-56 w-full">
+                      <Image
+                        src={member.photo}
+                        alt={member.name}
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 320px"
+                        className="object-contain object-bottom"
+                      />
+                    </div>
                   ) : (
                     <div
                       aria-hidden="true"

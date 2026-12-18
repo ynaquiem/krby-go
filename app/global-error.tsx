@@ -1,5 +1,6 @@
 ﻿'use client';
 
+import Link from 'next/link';
 import React, { useEffect } from 'react';
 import './globals.css';
 
@@ -48,12 +49,12 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
                 Retry Connection
               </button>
 
-              <a
+              <Link
                 href="/"
                 className="inline-flex min-h-[44px] items-center justify-center rounded-2xl border-2 border-ink bg-surface px-4 py-2.5 text-sm font-bold text-primary shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 active:shadow-none"
               >
                 Return to Overview Hub
-              </a>
+              </Link>
             </div>
           </div>
         </main>
