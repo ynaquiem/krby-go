@@ -26,33 +26,69 @@ export interface DashboardModuleRecord extends ModuleProgressPoint {
 
 type ChartLabKey = 'Stack' | 'Queue' | 'Binary' | 'BST' | 'Hanoi';
 
-const CHART_PATHS: Record<ChartLabKey, { path: string; endY: number; pct: number }> = {
-  Stack: {
-    path: 'M8 118 C48 112 68 92 102 96 S156 58 196 68 S252 30 310 28',
-    endY: 28,
-    pct: 78,
-  },
-  Queue: {
-    path: 'M8 128 C45 126 72 108 108 110 S160 85 202 78 S260 62 310 45',
-    endY: 45,
-    pct: 67,
-  },
-  Binary: {
-    path: 'M8 135 C48 124 65 120 104 112 S154 102 198 80 S252 72 310 58',
-    endY: 58,
-    pct: 60,
-  },
-  BST: {
-    path: 'M8 138 C46 136 73 126 105 120 S160 95 201 94 S254 69 310 62',
-    endY: 62,
-    pct: 54,
-  },
-  Hanoi: {
-    path: 'M8 142 C45 140 73 132 106 126 S155 118 199 105 S254 88 310 74',
-    endY: 74,
-    pct: 48,
-  },
+const TOTAL_CHALLENGES = 15;
+const TOTAL_CHALLENGES_PER_LAB = 3;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const CHART_LAB_SLUGS: Record<ChartLabKey, string> = {
+  Stack: 'stack-parking',
+  Queue: 'queue-parking',
+  Binary: 'binary-tree',
+  BST: 'bst',
+  Hanoi: 'hanoi',
 };
+
+function normalizeChallengeSlug(challengeId: string): string {
+  return challengeId
+    .replace(/-(beginner|intermediate|advanced|boss)-\d+$/, '')
+    .replace(/-\d+$/, '');
+}
+
+function pctToChartY(pct: number): number {
+  return 140 - (pct / 100) * 125;
+}
+
+function buildChartSeries(
+  completions: ChallengeCompletionRecord[],
+  slug: string
+): { path: string; endY: number; pct: number } {
+  const now = Date.now();
+  const cutoffs = [
+    now - 21 * DAY_MS, // Week 1
+    now - 14 * DAY_MS, // Week 2
+    now - 7 * DAY_MS,  // Week 3
+    now,               // Today
+  ];
+  const xs = [8, 108, 208, 310];
+
+  const labCompletions = completions.filter(
+    (c) => normalizeChallengeSlug(c.challengeId) === slug
+  );
+
+  const pcts = cutoffs.map((cutoff) => {
+    const uniqueIds = new Set<string>();
+    for (const c of labCompletions) {
+      const ts = Date.parse(c.completedAt);
+      if (Number.isNaN(ts) || ts <= cutoff) {
+        uniqueIds.add(c.challengeId);
+      }
+    }
+    return Math.min(100, Math.round((uniqueIds.size / TOTAL_CHALLENGES_PER_LAB) * 100));
+  });
+
+  const points = xs.map((x, i) => ({ x, y: pctToChartY(pcts[i]) }));
+  const segments = points.slice(1).map((pt, i) => {
+    const prev = points[i];
+    const midX = (prev.x + pt.x) / 2;
+    return `C${midX} ${prev.y} ${midX} ${pt.y} ${pt.x} ${pt.y}`;
+  });
+
+  return {
+    path: `M${points[0].x} ${points[0].y} ${segments.join(' ')}`,
+    endY: points[points.length - 1].y,
+    pct: pcts[pcts.length - 1],
+  };
+}
 
 const MASTERY_BADGES = [
   {
@@ -150,18 +186,21 @@ export default function DashboardPage() {
   const { xp, streakDays, challengeCompletions } = profile;
 
   // LIVE DATA: replays are appended, so count unique challenge IDs (was hardcoded 9 / 15)
-  const TOTAL_CHALLENGES = 15;
   const completedCount = new Set(challengeCompletions.map((c) => c.challengeId)).size;
   const masteryPct = Math.round((completedCount / TOTAL_CHALLENGES) * 100);
 
   const earnedCaseStudies = useMemo(() => {
     const set = new Set<string>();
     for (const c of challengeCompletions) {
-      const slug = c.challengeId.replace(/-\d+$/, '');
-      set.add(slug);
+      set.add(normalizeChallengeSlug(c.challengeId));
     }
     return set;
   }, [challengeCompletions]);
+
+  const activeChart = useMemo(
+    () => buildChartSeries(challengeCompletions, CHART_LAB_SLUGS[chartLab]),
+    [challengeCompletions, chartLab]
+  );
 
   const feed = useMemo(
     () => buildActivityFeed(challengeCompletions, [...getCachedTrees()]),
@@ -175,8 +214,6 @@ export default function DashboardPage() {
       `${item.title} ${item.detail} ${item.metric}`.toLowerCase().includes(q)
     );
   }, [feed, activitySearch]);
-
-  const activeChart = CHART_PATHS[chartLab];
 
   // LIVE DATA: wait for hydration before rendering real numbers
   if (!isHydrated) return <DashboardSkeleton />;
