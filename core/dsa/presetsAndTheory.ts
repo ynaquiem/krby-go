@@ -26,7 +26,7 @@ export const MAX_RAW_INPUT_LENGTH = 500;
  * EXPRESSION:    rawInput is an algebraic expression for the expression-tree builder.
  *                `values` then lists the operands in order of appearance.
  */
-export type BinaryTreeInputMode = 'INORDER_ARRAY' | 'EXPRESSION';
+export type BinaryTreeInputMode = 'INORDER_ARRAY' | 'EXPRESSION' | 'TRAVERSAL_PAIR';
 
 export interface BinaryTreePreset {
   id: string;
@@ -89,10 +89,10 @@ export const BINARY_TREE_PRESETS: readonly BinaryTreePreset[] = [
     title: 'Exponents, Division and Multiplication',
     treeType: 'BINARY_TREE',
     description:
-      'Shows precedence and associativity. ^ binds tighter than / and *, which are evaluated left to right, and + and - sit at the top. Parsed as (A + (((B^C) / D) * (E^F))) - (G * H).',
+      'Shows precedence and associativity. ^ binds tighter than * and /, which evaluate left to right, and + and - sit at the top. Parsed as (((A^B) * C) + (D / (E^F))) - G.',
     inputMode: 'EXPRESSION',
     values: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
-    rawInput: 'A+B^C/D*E^F-G*H',
+    rawInput: '(A+B^C/D*E^F-G*H)',
   },
   {
     id: 'bt-expr-implicit-multiplication',

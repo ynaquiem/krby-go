@@ -57,31 +57,31 @@ const CHART_PATHS: Record<ChartLabKey, { path: string; endY: number; pct: number
 const MASTERY_BADGES = [
   {
     label: 'LIFO Master',
-    status: 'Earned',
+    caseStudy: 'stack-parking',
     bg: 'bg-accent-yellow',
     icon: Car,
   },
   {
     label: 'FIFO Traffic Controller',
-    status: 'Earned',
+    caseStudy: 'queue-parking',
     bg: 'bg-accent-mint',
     icon: Route,
   },
   {
     label: 'Tree Walker',
-    status: 'Earned',
+    caseStudy: 'binary-tree',
     bg: 'bg-accent-pink',
     icon: Binary,
   },
   {
     label: 'Balanced Architect',
-    status: 'In progress',
+    caseStudy: 'bst',
     bg: 'bg-accent-lavender',
     icon: GitFork,
   },
   {
     label: 'Optimal Recursion 2^N - 1',
-    status: 'In progress',
+    caseStudy: 'hanoi',
     bg: 'bg-accent-lime',
     icon: Disc3,
   },
@@ -154,11 +154,20 @@ export default function DashboardPage() {
   const completedCount = new Set(challengeCompletions.map((c) => c.challengeId)).size;
   const masteryPct = Math.round((completedCount / TOTAL_CHALLENGES) * 100);
 
+  const earnedCaseStudies = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of challengeCompletions) {
+      const slug = c.challengeId.replace(/-\d+$/, '');
+      set.add(slug);
+    }
+    return set;
+  }, [challengeCompletions]);
+
   const feed = useMemo(
     () => buildActivityFeed(challengeCompletions, [...getCachedTrees()]),
     [challengeCompletions, getCachedTrees]
   );
-  
+
   const filteredActivities = useMemo(() => {
     const q = activitySearch.trim().toLowerCase();
     if (!q) return feed;
@@ -196,11 +205,9 @@ export default function DashboardPage() {
           />
           <p className="font-sans text-sm font-medium text-secondary">Mastery</p>
           <strong className="mt-1.5 block font-mono text-2xl font-bold text-primary">
-            {/* LIVE DATA: was "9 / 15" */}
             {completedCount} / {TOTAL_CHALLENGES}
           </strong>
-          <small className="mt-1 block font-mono text-[10px] font-bold text-accent-indigo">
-            {/* LIVE DATA: was "60% complete" */}
+          <small className="mt-1 block font-mono text-[13px] font-bold text-accent-indigo">
             {masteryPct}% complete
           </small>
         </article>
@@ -212,11 +219,9 @@ export default function DashboardPage() {
           />
           <p className="font-sans text-sm font-medium text-secondary">Total XP</p>
           <strong className="mt-1.5 block font-mono text-2xl font-bold text-primary">
-            {/* LIVE DATA: was "3,260" */}
             {xp.toLocaleString('en-US')}
           </strong>
-          <small className="mt-1 block font-mono text-[10px] font-bold text-accent-indigo">
-            {/* LIVE DATA: was "Top 12%" (no live source yet) */}
+          <small className="mt-1 block font-mono text-[13px] font-bold text-accent-indigo">
             {challengeCompletions.length}{' '}
             {challengeCompletions.length === 1 ? 'completion' : 'completions'}
           </small>
@@ -229,11 +234,9 @@ export default function DashboardPage() {
           />
           <p className="font-sans text-sm font-medium text-secondary">Daily Study Streak</p>
           <strong className="mt-1.5 block font-mono text-2xl font-bold text-primary">
-            {/* LIVE DATA: was "7 days" */}
             {streakDays} {streakDays === 1 ? 'day' : 'days'}
           </strong>
-          <small className="mt-1 block font-mono text-[10px] font-bold text-accent-indigo">
-            {/* LIVE DATA: was "Personal best" */}
+          <small className="mt-1 block font-mono text-[13px] font-bold text-accent-indigo">
             {profile.lastActiveDate ? `Last active ${profile.lastActiveDate}` : 'Start today'}
           </small>
         </article>
@@ -353,10 +356,11 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
           {MASTERY_BADGES.map((badge, idx) => {
             const BadgeIcon = badge.icon;
+            const isEarned = earnedCaseStudies.has(badge.caseStudy);
             return (
               <article
                 key={badge.label}
-                className={`flex min-h-[118px] flex-col items-center rounded-[15px] border-2 border-ink bg-surface px-3 py-3.5 text-center shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brutal-md ${idx < 3 ? "lg:col-span-2" : "lg:col-span-3"}`}
+                className={`flex min-h-[118px] flex-col items-center rounded-[15px] border-2 border-ink bg-surface px-3 py-3.5 text-center shadow-brutal-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brutal-md ${idx < 3 ? 'lg:col-span-2' : 'lg:col-span-3'}`}
               >
                 <span
                   className={`mb-2 flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-ink text-on-accent ${badge.bg}`}
@@ -367,7 +371,7 @@ export default function DashboardPage() {
                   {badge.label}
                 </strong>
                 <small className="mt-auto pt-2 font-mono text-[13px] font-bold text-secondary">
-                  {badge.status}
+                  {isEarned ? 'Earned' : 'In progress'}
                 </small>
               </article>
             );

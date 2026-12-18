@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { createPortal } from 'react-dom';
 
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
@@ -113,6 +113,12 @@ function BinaryTreeWorkbenchContent() {
   const [playerName, setPlayerName] = useState<string>(() => getOrCreateProfile().playerName);
   const [inputMode, setInputMode] = useState<BinaryTreeInputMode>('INORDER_ARRAY');
   const [rawInput, setRawInput] = useState<string>('D, B, E, A, F, C, G');
+
+  // State for Traversal Pair reconstruction (Preorder/Postorder + Inorder)
+  const [pairOrderType, setPairOrderType] = useState<'PREORDER' | 'POSTORDER'>('PREORDER');
+  const [secondaryInput, setSecondaryInput] = useState<string>('+MOCTUPERESICNEC');
+  const [pairInorderInput, setPairInorderInput] = useState<string>('COMPUTER+SCIENCE');
+
   const [root, setRoot] = useState<BinaryTreeNode | null>(() =>
     BinaryTreeBuilder.buildBalancedFromInorder(['D', 'B', 'E', 'A', 'F', 'C', 'G'])
   );
@@ -139,49 +145,67 @@ function BinaryTreeWorkbenchContent() {
     [root, traversalOrder]
   );
 
-  const buildTree = useCallback((mode: BinaryTreeInputMode, text: string) => {
-    setIsAutoPlaying(false);
-    setVisitStep(-1);
-    setCompletedOrders(new Set());
-    setBuildError(null);
+  const buildTree = useCallback(
+    (
+      mode: BinaryTreeInputMode,
+      text: string,
+      pairConfig?: {
+        orderType: 'PREORDER' | 'POSTORDER';
+        otherSeq: string;
+        inorderSeq: string;
+      }
+    ) => {
+      setIsAutoPlaying(false);
+      setVisitStep(-1);
+      setCompletedOrders(new Set());
+      setBuildError(null);
 
-    const trimmed = text.trim();
-    if (!trimmed) {
-      setRoot(null);
-      return;
-    }
+      try {
+        if (mode === 'TRAVERSAL_PAIR') {
+          const orderType = pairConfig?.orderType ?? pairOrderType;
+          const otherRaw = pairConfig?.otherSeq ?? secondaryInput;
+          const inRaw = pairConfig?.inorderSeq ?? pairInorderInput;
 
-    const looksLikeExpression =
-      !trimmed.includes(',') &&
-      (/[+\-*/^()]/.test(trimmed) || (/^[A-Za-z0-9]{2,}$/.test(trimmed) && /[A-Za-z]/.test(trimmed)));
+          const otherItems = BinaryTreeBuilder.parseTraversalSequence(otherRaw);
+          const inItems = BinaryTreeBuilder.parseTraversalSequence(inRaw);
+          if (otherItems.length === 0 && inItems.length === 0) {
+            setRoot(null);
+            return;
+          }
+          const built =
+            orderType === 'PREORDER'
+              ? BinaryTreeBuilder.buildFromPreorderAndInorder(otherItems, inItems)
+              : BinaryTreeBuilder.buildFromPostorderAndInorder(otherItems, inItems);
+          setRoot(built);
+          return;
+        }
 
-    const effectiveMode: BinaryTreeInputMode = looksLikeExpression ? 'EXPRESSION' : mode;
-    if (effectiveMode !== mode) {
-      setInputMode(effectiveMode);
-    }
-
-    try {
-      if (effectiveMode === 'INORDER_ARRAY') {
-        const items = trimmed
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean);
-        if (items.length === 0) {
+        const trimmed = text.trim();
+        if (!trimmed) {
           setRoot(null);
           return;
         }
-        const built = BinaryTreeBuilder.buildBalancedFromInorder(items);
-        setRoot(built);
-      } else {
-        const built = BinaryTreeBuilder.buildFromExpression(trimmed);
-        setRoot(built);
+
+        if (mode === 'INORDER_ARRAY') {
+          const items = BinaryTreeBuilder.parseTraversalSequence(trimmed);
+          if (items.length === 0) {
+            setRoot(null);
+            return;
+          }
+          const built = BinaryTreeBuilder.buildBalancedFromInorderAllowDuplicates(items);
+          setRoot(built);
+        } else {
+          const built = BinaryTreeBuilder.buildFromExpression(trimmed, { allowDuplicates: true });
+          setRoot(built);
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Invalid tree input.';
+        setBuildError(msg);
+        setToast({ message: msg, type: 'error' });
       }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Invalid tree input.';
-      setBuildError(msg);
-      setToast({ message: msg, type: 'error' });
-    }
-  }, []);
+    },
+    [pairOrderType, secondaryInput, pairInorderInput]
+  );
 
   useEffect(() => {
     if (!isAutoPlaying) return;
@@ -262,8 +286,17 @@ function BinaryTreeWorkbenchContent() {
       setToast({ message: 'Build a tree before publishing it.', type: 'info' });
       return;
     }
+    const effectiveRaw =
+      inputMode === 'TRAVERSAL_PAIR'
+        ? `${pairOrderType}: ${secondaryInput} | INORDER: ${pairInorderInput}`
+        : rawInput;
     const title =
-      saveTitle.trim() || (inputMode === 'EXPRESSION' ? `Expr: ${rawInput}` : 'Balanced Tree');
+      saveTitle.trim() ||
+      (inputMode === 'EXPRESSION'
+        ? `Expr: ${rawInput}`
+        : inputMode === 'TRAVERSAL_PAIR'
+          ? `Reconstructed: ${pairInorderInput}`
+          : 'Balanced Tree');
     const profile = getOrCreateProfile();
     setSavingTree(true);
     try {
@@ -275,7 +308,7 @@ function BinaryTreeWorkbenchContent() {
           playerName: profile.playerName,
           treeType: 'BINARY_TREE',
           title,
-          rawInput: rawInput.slice(0, 500),
+          rawInput: effectiveRaw.slice(0, 500),
           inorder: BinaryTreeBuilder.getInorder(root).join(', '),
           preorder: BinaryTreeBuilder.getPreorder(root).join(', '),
           postorder: BinaryTreeBuilder.getPostorder(root).join(', '),
@@ -332,7 +365,6 @@ function BinaryTreeWorkbenchContent() {
     [root, activeNodeId]
   );
 
-  // Build recursion stack frames from root down to activeNodeId
   const memoryFrames: MemoryFrame[] = useMemo(() => {
     if (!root || !activeNodeId) return [];
     const frames: MemoryFrame[] = [
@@ -428,6 +460,23 @@ function BinaryTreeWorkbenchContent() {
           >
             Expression AST
           </Button>
+          <Button
+            size="sm"
+            variant={inputMode === 'TRAVERSAL_PAIR' ? 'mint' : 'surface'}
+            onClick={() => {
+              setInputMode('TRAVERSAL_PAIR');
+              setPairOrderType('PREORDER');
+              setSecondaryInput('+MOCTUPERESICNEC');
+              setPairInorderInput('COMPUTER+SCIENCE');
+              buildTree('TRAVERSAL_PAIR', '', {
+                orderType: 'PREORDER',
+                otherSeq: '+MOCTUPERESICNEC',
+                inorderSeq: 'COMPUTER+SCIENCE',
+              });
+            }}
+          >
+            Pre/Post + Inorder
+          </Button>
         </div>
       }
     />
@@ -435,36 +484,103 @@ function BinaryTreeWorkbenchContent() {
 
   const controlsNode = (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="text"
-          value={rawInput}
-          onChange={(e) => setRawInput(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && buildTree(inputMode, rawInput)}
-          placeholder={
-            inputMode === 'INORDER_ARRAY'
-              ? 'D, B, E, A, F, C, G or (A+B)'
-              : 'Algebraic expression (e.g. A+B^C/D*E^F-G*H)'
-          }
-          aria-label="Tree builder input"
-          className="min-h-[40px] min-w-[220px] flex-1 rounded-full border-2 border-ink bg-canvas px-4 font-mono text-xs text-primary focus:outline-none focus:ring-4 focus:ring-accent-indigo"
-        />
-        <Button variant="yellow" size="sm" onClick={() => buildTree(inputMode, rawInput)}>
-          Build Tree
-        </Button>
-        <Button
-          variant="surface"
-          size="sm"
-          onClick={() => {
-            setRawInput('');
-            setRoot(null);
-            setVisitStep(-1);
-            setBuildError(null);
-          }}
-        >
-          Clear
-        </Button>
-      </div>
+      {inputMode === 'TRAVERSAL_PAIR' ? (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={pairOrderType}
+              onChange={(e) => {
+                const nextType = e.target.value as 'PREORDER' | 'POSTORDER';
+                setPairOrderType(nextType);
+                if (nextType === 'POSTORDER' && secondaryInput === '+MOCTUPERESICNEC') {
+                  setSecondaryInput('COPURETMCISCENE+');
+                } else if (nextType === 'PREORDER' && secondaryInput === 'COPURETMCISCENE+') {
+                  setSecondaryInput('+MOCTUPERESICNEC');
+                }
+              }}
+              aria-label="Primary traversal order"
+              className="min-h-[40px] rounded-full border-2 border-ink bg-surface px-3 font-mono text-xs font-bold text-primary focus:outline-none focus:ring-4 focus:ring-accent-indigo"
+            >
+              <option value="PREORDER">Preorder (TLR)</option>
+              <option value="POSTORDER">Postorder (LRT)</option>
+            </select>
+            <input
+              type="text"
+              value={secondaryInput}
+              onChange={(e) => setSecondaryInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && buildTree('TRAVERSAL_PAIR', '')}
+              placeholder={
+                pairOrderType === 'PREORDER'
+                  ? 'Preorder (e.g. +MOCTUPERESICNEC or A, B, D, E, C)'
+                  : 'Postorder (e.g. COPURETMCISCENE+ or D, E, B, C, A)'
+              }
+              aria-label="Preorder or Postorder input"
+              className="min-h-[40px] min-w-[200px] flex-1 rounded-full border-2 border-ink bg-canvas px-4 font-mono text-xs text-primary focus:outline-none focus:ring-4 focus:ring-accent-indigo"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border-2 border-ink bg-surface-muted px-3 py-2 font-mono text-xs font-bold text-primary">
+              Inorder (LTR)
+            </span>
+            <input
+              type="text"
+              value={pairInorderInput}
+              onChange={(e) => setPairInorderInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && buildTree('TRAVERSAL_PAIR', '')}
+              placeholder="Inorder (e.g. COMPUTER+SCIENCE or D, B, E, A, C)"
+              aria-label="Inorder input"
+              className="min-h-[40px] min-w-[200px] flex-1 rounded-full border-2 border-ink bg-canvas px-4 font-mono text-xs text-primary focus:outline-none focus:ring-4 focus:ring-accent-indigo"
+            />
+            <Button variant="yellow" size="sm" onClick={() => buildTree('TRAVERSAL_PAIR', '')}>
+              Reconstruct Tree
+            </Button>
+            <Button
+              variant="surface"
+              size="sm"
+              onClick={() => {
+                setSecondaryInput('');
+                setPairInorderInput('');
+                setRoot(null);
+                setVisitStep(-1);
+                setBuildError(null);
+              }}
+            >
+              Clear
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            value={rawInput}
+            onChange={(e) => setRawInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && buildTree(inputMode, rawInput)}
+            placeholder={
+              inputMode === 'INORDER_ARRAY'
+                ? 'D, B, E, A, F, C, G or COMPUTER+SCIENCE'
+                : 'Infix, prefix, or postfix expression (e.g. A+B^C/D*E^F-G*H)'
+            }
+            aria-label="Tree builder input"
+            className="min-h-[40px] min-w-[220px] flex-1 rounded-full border-2 border-ink bg-canvas px-4 font-mono text-xs text-primary focus:outline-none focus:ring-4 focus:ring-accent-indigo"
+          />
+          <Button variant="yellow" size="sm" onClick={() => buildTree(inputMode, rawInput)}>
+            Build Tree
+          </Button>
+          <Button
+            variant="surface"
+            size="sm"
+            onClick={() => {
+              setRawInput('');
+              setRoot(null);
+              setVisitStep(-1);
+              setBuildError(null);
+            }}
+          >
+            Clear
+          </Button>
+        </div>
+      )}
 
       {buildError && (
         <p className="rounded-xl border-2 border-ink bg-accent-coral/25 px-3 py-2 font-mono text-xs font-bold text-primary">
@@ -532,9 +648,9 @@ function BinaryTreeWorkbenchContent() {
             ? `Visited sequence: ${visitedIds
                 .map((id) => findNodeByPathId(root, id)?.value ?? id)
                 .join(' -> ')}`
-            : `Preorder: ${preorderList.join(' ')} | Inorder: ${inorderList.join(
-                ' '
-              )} | Postorder: ${postorderList.join(' ')}`
+            : `Preorder: ${preorderList.join('')} | Inorder: ${inorderList.join(
+                ''
+              )} | Postorder: ${postorderList.join('')}`
         }
       />
 

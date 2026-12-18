@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -44,6 +44,9 @@ export interface SidebarProps {
   onProfileClick?: () => void;
 }
 
+const TOTAL_CHALLENGES_PER_LAB = 3;
+const PLAYER_PROFILE_STORAGE_KEY = 'dsa_player_profile_v1';
+
 const NAV_GROUPS = [
   {
     heading: 'Explore',
@@ -72,7 +75,6 @@ const LATEST_LEARNED: {
   kind: LabIllustrationKind;
   title: string;
   topic: string;
-  progress: number;
   tone: string;
 }[] = [
   {
@@ -80,7 +82,6 @@ const LATEST_LEARNED: {
     kind: 'stack',
     title: 'Stack Garage',
     topic: 'LIFO mechanics',
-    progress: 68,
     tone: 'bg-accent-lavender',
   },
   {
@@ -88,7 +89,6 @@ const LATEST_LEARNED: {
     kind: 'bst',
     title: 'Search Tree / BST',
     topic: 'Fast lookup',
-    progress: 42,
     tone: 'bg-accent-mint',
   },
   {
@@ -96,7 +96,6 @@ const LATEST_LEARNED: {
     kind: 'tree',
     title: 'Binary Tree',
     topic: 'Tree traversal',
-    progress: 24,
     tone: 'bg-accent-pink',
   },
 ];
@@ -126,6 +125,31 @@ interface TopLearner {
   xp: string;
   bg: string;
   isYou: boolean;
+}
+
+interface StoredCompletionEntry {
+  challengeId?: string;
+  labSlug?: string;
+}
+
+function readStoredCompletions(): StoredCompletionEntry[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(PLAYER_PROFILE_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return [];
+    const record = parsed as Record<string, unknown>;
+    const list =
+      (Array.isArray(record.challengeCompletions) && record.challengeCompletions) ||
+      (Array.isArray(record.completions) && record.completions) ||
+      [];
+    return list.filter((entry): entry is StoredCompletionEntry =>
+      Boolean(entry && typeof entry === 'object')
+    );
+  } catch {
+    return [];
+  }
 }
 
 // Sums xpEarned per playerName (clientId is stripped by the API), sorts by total XP,
@@ -488,8 +512,44 @@ function RightRail({
 }) {
   // Added: live top learners. Empty until the fetch succeeds, which shows the empty state.
   const [topLearners, setTopLearners] = useState<TopLearner[]>([]);
+  const [completions, setCompletions] = useState<StoredCompletionEntry[]>([]);
   // fetchWithClientId(url, clientId, init) takes the client id as its 2nd argument.
   const { clientId } = useLearnerProgress().profile;
+
+  useEffect(() => {
+    const syncCompletions = () => {
+      setCompletions(readStoredCompletions());
+    };
+    syncCompletions();
+    const unsubscribe = subscribeProfileStore(syncCompletions);
+    window.addEventListener('storage', syncCompletions);
+    return () => {
+      unsubscribe();
+      window.removeEventListener('storage', syncCompletions);
+    };
+  }, [clientId]);
+
+  const progressBySlug = useMemo(() => {
+    const counts = new Map<string, Set<string>>();
+
+    for (const c of completions) {
+      const slug =
+        c.labSlug?.trim() ||
+        c.challengeId
+          ?.replace(/-(beginner|intermediate|advanced|boss)-\d+$/, '')
+          .replace(/-\d+$/, '');
+      if (!slug) continue;
+      if (!counts.has(slug)) counts.set(slug, new Set());
+      counts.get(slug)!.add(c.challengeId ?? `${slug}-${counts.get(slug)!.size + 1}`);
+    }
+
+    return (slug: string) => {
+      const done = counts.get(slug)?.size ?? 0;
+      return Math.min(100, Math.round((done / TOTAL_CHALLENGES_PER_LAB) * 100));
+    };
+  }, [completions]);
+
+  const hanoiProgress = progressBySlug('hanoi');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -565,51 +625,59 @@ function RightRail({
                   Recursion · Part 04
                 </p>
               </div>
-              <span className="font-mono text-xs font-bold text-primary">82%</span>
+              <span className="font-mono text-xs font-bold text-primary">
+                {hanoiProgress}%
+              </span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full border border-ink bg-surface">
-              <div className="h-full w-[82%] bg-accent-indigo" />
+              <div
+                className="h-full bg-accent-indigo transition-all"
+                style={{ width: `${hanoiProgress}%` }}
+              />
             </div>
           </div>
         </Link>
 
         {/* Compact Latest List */}
         <div className="space-y-2">
-          {LATEST_LEARNED.map((item) => (
-            <Link
-              key={item.slug}
-              href={`/case-studies/${item.slug}`}
-              className="group flex items-center gap-2.5 rounded-xl border-2 border-ink bg-canvas p-1.5 transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted/80 hover:shadow-brutal-sm"
-            >
-              <div
-                className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-ink ${item.tone}`}
+          {LATEST_LEARNED.map((item) => {
+            const progress = progressBySlug(item.slug);
+            return (
+              <Link
+                key={item.slug}
+                href={`/case-studies/${item.slug}`}
+                className="group flex items-center gap-2.5 rounded-xl border-2 border-ink bg-canvas p-1.5 transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-surface-muted/80 hover:shadow-brutal-sm"
               >
-                <LabIllustration
-                  kind={item.kind}
-                  className="h-full w-full scale-125 transition-transform duration-200 group-hover:scale-135"
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-subheading text-xs font-bold text-primary transition-colors group-hover:text-accent-indigo">
-                  {item.title}
-                </p>
-                <p className="truncate font-sans text-[11px] text-secondary">
-                  {item.topic}
-                </p>
-                <div className="mt-1 flex items-center gap-1.5">
-                  <div className="h-1 flex-1 overflow-hidden rounded-full border border-ink bg-surface">
-                    <div
-                      className="h-full bg-accent-yellow"
-                      style={{ width: `${item.progress}%` }}
-                    />
-                  </div>
-                  <span className="font-mono text-[10px] font-bold text-primary">
-                    {item.progress}%
-                  </span>
+                <div
+                  className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-ink ${item.tone}`}
+                >
+                  <LabIllustration
+                    kind={item.kind}
+                    className="h-full w-full scale-125 transition-transform duration-200 group-hover:scale-135"
+                  />
                 </div>
-              </div>
-            </Link>
-          ))}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-subheading text-xs font-bold text-primary transition-colors group-hover:text-accent-indigo">
+                    {item.title}
+                  </p>
+                  <p className="truncate font-sans text-[11px] text-secondary">
+                    {item.topic}
+                  </p>
+                  <div className="mt-1 flex items-center gap-1.5">
+                    <div className="h-1 flex-1 overflow-hidden rounded-full border border-ink bg-surface">
+                      <div
+                        className="h-full bg-accent-yellow transition-all"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                    <span className="font-mono text-[10px] font-bold text-primary">
+                      {progress}%
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
