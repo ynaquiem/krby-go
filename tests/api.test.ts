@@ -564,7 +564,7 @@ describe('TC-API: POST /api/scores', () => {
 
   it('returns 200 "kept_best" for more moves', async () => {
     await scoresRoute.POST(postJson(hanoiPayload({ movesUsed: 7 })));
-    const res = await scoresRoute.POST(postJson(hanoiPayload({ movesUsed: 15, durationSeconds: 1 })));
+    const res = await scoresRoute.POST(postJson(hanoiPayload({ movesUsed: 15, durationSeconds: 5 })));
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.status).toBe('kept_best');
@@ -644,7 +644,9 @@ describe('TC-API: POST /api/scores', () => {
     table().createError = new Error('connection lost');
     const res = await scoresRoute.POST(postJson(hanoiPayload()));
     expect(res.status).toBe(503);
-    expect(await res.json()).toMatchObject({ fallback: true, details: 'connection lost' });
+    const body = await res.json();
+    expect(body).toMatchObject({ error: 'Database unavailable', fallback: true });
+    expect(body.details).toBeUndefined();
   });
 });
 
@@ -712,7 +714,9 @@ describe('TC-API: GET /api/scores', () => {
     vi.spyOn(mem.tables.hanoiScore, 'findMany').mockRejectedValueOnce(new Error('db down'));
     const res = await scoresRoute.GET(getReq());
     expect(res.status).toBe(503);
-    expect(await res.json()).toMatchObject({ fallback: true, details: 'db down' });
+    const body = await res.json();
+    expect(body).toMatchObject({ error: 'Database unavailable', fallback: true });
+    expect(body.details).toBeUndefined();
   });
 });
 
