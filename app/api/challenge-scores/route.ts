@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { CHALLENGE_CATALOG } from '@/core/dsa/challengeGrader';
 import { toCaseStudyType } from '@/lib/submitChallengeScore';
 import { db } from '@/server/db';
+import { checkPostGuards } from '@/server/security';
 import { upsertChallengeScore } from '@/server/upsertPersonalBest';
 import {
   challengeScoreQuerySchema,
@@ -18,6 +19,9 @@ function stripClientId<T extends { clientId?: string }>(row: T) {
 }
 
 export async function POST(req: NextRequest) {
+  const guardError = checkPostGuards(req);
+  if (guardError) return guardError;
+
   let body: unknown;
   try {
     body = await req.json();
@@ -71,12 +75,9 @@ export async function POST(req: NextRequest) {
       { status: statusCode }
     );
   } catch (err) {
+    console.error('[POST /api/challenge-scores] DB error:', err);
     return NextResponse.json(
-      {
-        error: 'Database unavailable',
-        fallback: true,
-        details: err instanceof Error ? err.message : undefined,
-      },
+      { error: 'Database unavailable', fallback: true },
       { status: 503 }
     );
   }
@@ -135,12 +136,9 @@ export async function GET(req: NextRequest) {
     }));
     return NextResponse.json(sanitized, { status: 200 });
   } catch (err) {
+    console.error('[GET /api/challenge-scores] DB error:', err);
     return NextResponse.json(
-      {
-        error: 'Database unavailable',
-        fallback: true,
-        details: err instanceof Error ? err.message : undefined,
-      },
+      { error: 'Database unavailable', fallback: true },
       { status: 503 }
     );
   }
