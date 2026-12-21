@@ -69,9 +69,9 @@ export const scoreSchema = z
     clientId: clientIdSchema,
     playerName: playerNameSchema,
     diskCount: z.number().int().min(3).max(7),
-    movesUsed: z.number().int().min(1),
+    movesUsed: z.number().int().min(1).max(10_000),
     optimalMoves: z.number().int().min(1),
-    durationSeconds: z.number().int().min(0).max(86400),
+    durationSeconds: z.number().int().min(1).max(86400),
   })
   .superRefine((data, ctx) => {
     const expectedOptimal = 2 ** data.diskCount - 1;
@@ -105,7 +105,7 @@ export const challengeScoreSchema = z.object({
   caseStudy: caseStudyEnum,
   difficulty: z.string().trim().min(1).max(20),
   xpEarned: z.number().int().min(0),
-  movesUsed: z.number().int().min(0).nullable().optional(),
+  movesUsed: z.number().int().min(0).max(10_000).nullable().optional(),
   durationSeconds: z.number().int().min(0).max(86400),
 });
 
