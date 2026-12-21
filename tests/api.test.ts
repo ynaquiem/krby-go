@@ -438,11 +438,9 @@ describe('TC-API: POST /api/challenge-scores', () => {
       table().createError = new Error('connection lost');
       const res = await challengeRoute.POST(postJson(challengePayload()));
       expect(res.status).toBe(503);
-      expect(await res.json()).toMatchObject({
-        error: 'Database unavailable',
-        fallback: true,
-        details: 'connection lost',
-      });
+      const body = await res.json();
+      expect(body).toMatchObject({ error: 'Database unavailable', fallback: true });
+      expect(body.details).toBeUndefined();
     });
   });
 });
@@ -536,7 +534,9 @@ describe('TC-API: GET /api/challenge-scores', () => {
     vi.spyOn(mem.tables.challengeScore, 'findMany').mockRejectedValueOnce(new Error('db down'));
     const res = await challengeRoute.GET(getReq());
     expect(res.status).toBe(503);
-    expect(await res.json()).toMatchObject({ fallback: true, details: 'db down' });
+    const body = await res.json();
+    expect(body).toMatchObject({ error: 'Database unavailable', fallback: true });
+    expect(body.details).toBeUndefined();
   });
 });
 
@@ -815,7 +815,9 @@ describe('TC-API: POST /api/trees', () => {
     table().createError = new Error('connection lost');
     const res = await treesRoute.POST(postJson(treePayload()));
     expect(res.status).toBe(503);
-    expect(await res.json()).toMatchObject({ fallback: true, details: 'connection lost' });
+    const body = await res.json();
+    expect(body).toMatchObject({ error: 'Database unavailable', fallback: true });
+    expect(body.details).toBeUndefined();
   });
 });
 
@@ -875,6 +877,8 @@ describe('TC-API: GET /api/trees', () => {
     vi.spyOn(mem.tables.savedTree, 'findMany').mockRejectedValueOnce(new Error('db down'));
     const res = await treesRoute.GET(getReq());
     expect(res.status).toBe(503);
-    expect(await res.json()).toMatchObject({ fallback: true, details: 'db down' });
+    const body = await res.json();
+    expect(body).toMatchObject({ error: 'Database unavailable', fallback: true });
+    expect(body.details).toBeUndefined();
   });
 });

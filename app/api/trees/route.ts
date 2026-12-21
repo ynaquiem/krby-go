@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/server/db';
+import { checkPostGuards } from '@/server/security';
 import { propagateRename } from '@/server/upsertPersonalBest';
 import { treeQuerySchema, treeSchema } from '@/server/validators';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const MAX_TREES_PER_CLIENT = 30;
 
 function stripClientId<T extends { clientId?: string }>(row: T) {
   const { clientId: _omitted, ...publicFields } = row;
@@ -13,6 +16,9 @@ function stripClientId<T extends { clientId?: string }>(row: T) {
 }
 
 export async function POST(req: NextRequest) {
+  const guardError = checkPostGuards(req);
+  if (guardError) return guardError;
+
   let body: unknown;
   try {
     body = await req.json();
@@ -36,6 +42,18 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    const existing = await db.savedTree.findMany({
+      where: { clientId: parsed.data.clientId },
+      select: { id: true },
+      take: MAX_TREES_PER_CLIENT,
+    });
+    if (existing.length >= MAX_TREES_PER_CLIENT) {
+      return NextResponse.json(
+        { error: `Maximum of ${MAX_TREES_PER_CLIENT} saved trees reached` },
+        { status: 429 }
+      );
+    }
+
     const created = await db.savedTree.create({
       data: parsed.data,
     });
@@ -45,12 +63,9 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (err) {
+    console.error('[POST /api/trees] DB error:', err);
     return NextResponse.json(
-      {
-        error: 'Database unavailable',
-        fallback: true,
-        details: err instanceof Error ? err.message : undefined,
-      },
+      { error: 'Database unavailable', fallback: true },
       { status: 503 }
     );
   }
@@ -90,12 +105,9 @@ export async function GET(req: NextRequest) {
     }));
     return NextResponse.json(sanitized, { status: 200 });
   } catch (err) {
+    console.error('[GET /api/trees] DB error:', err);
     return NextResponse.json(
-      {
-        error: 'Database unavailable',
-        fallback: true,
-        details: err instanceof Error ? err.message : undefined,
-      },
+      { error: 'Database unavailable', fallback: true },
       { status: 503 }
     );
   }
