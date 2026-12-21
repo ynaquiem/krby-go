@@ -1,101 +1,98 @@
 <div align="center">
 
-<!-- Header Banner -->
-<img src="https://capsule-render.vercel.app/api?type=rect&color=F7B9CC&height=200&section=header&text=KRBY.GO&fontSize=76&fontColor=2B2925&fontAlignY=43&desc=DSA%20Interactive%20Learning%20Platform&descAlignY=72&descSize=22&stroke=2B2925&strokeWidth=8" alt="KRBY.GO Banner" width="100%" />
+<a href="https://krby-go.vercel.app/"><img src="./public/readme/hero.png" alt="KRBY.GO: learn DSA by playing" width="100%" /></a>
 
-<br />
+<img src="./public/readme/kirby-star.gif" width="220" alt="Kirby riding a star" />
 
-<img src="./public/assets/kirby-tabachoi.gif" width="130" alt="Kirby walking animation" />
+<img src="./public/readme/ticker.gif" alt="Binary Tree, BST, Towers of Hanoi, Queue, Stack" width="100%" />
 
-<br /><br />
+<img src="./public/readme/stats.png" alt="9 routed screens, 5 workbenches, 15 arena levels, 3 learning modes" width="100%" />
 
-**A Computer Engineering final project for Data Structures and Algorithms.**  
-An interactive Computer Science learning studio built with Next.js App Router, TypeScript, Tailwind CSS, Recharts, Motion, Zod, and Prisma/PostgreSQL.
-
-<br />
-
-<!-- Action & Status Badges -->
-<a href="https://krby-go.vercel.app/">
-  <img src="https://img.shields.io/badge/LIVE_DEMO-krby--go.vercel.app-D4FF33?style=for-the-badge&logo=vercel&logoColor=FBF3E2&labelColor=2B2925" alt="Live Demo" />
-</a>
-<a href="https://github.com/ynaquiem/dsa-learning-platform/blob/main/LICENSE">
-  <img src="https://img.shields.io/badge/LICENSE-MIT-9ED6CE?style=for-the-badge&labelColor=2B2925" alt="MIT License" />
-</a>
-<img src="https://img.shields.io/badge/WORKBENCHES-5_INTERACTIVE-FFC93C?style=for-the-badge&labelColor=2B2925" alt="5 Interactive Workbenches" />
-<img src="https://img.shields.io/badge/CHALLENGES-15_ARENA_LEVELS-B6C3F5?style=for-the-badge&labelColor=2B2925" alt="15 Challenge Arena Levels" />
-
-<br /><br />
-
-[**Explore Live App**](https://krby-go.vercel.app/) | [**Report Bug**](https://github.com/ynaquiem/dsa-learning-platform/issues) | [**Request Feature**](https://github.com/ynaquiem/dsa-learning-platform/issues)
+**[Play the live demo](https://krby-go.vercel.app/)** &nbsp; [Features](#features) &nbsp; [Workbenches](#modules) &nbsp; [Tech stack](#stack) &nbsp; [Run it](#run)
 
 </div>
 
----
+**KRBY.GO** is a Computer Engineering final project for Data Structures and Algorithms. It turns core CS concepts into visual sandboxes where you can step through execution, solve auto-graded challenges, and inspect proofs in one place.
 
-## Overview
+<a id="features"></a>
+<br />
 
-**KRBY.GO** is a **Computer Engineering final project for Data Structures and Algorithms** that turns core CS concepts into hands-on, visual sandboxes. Instead of static textbook diagrams, every topic runs inside a unified **3-Mode Workbench** so learners can step through algorithm execution, solve auto-graded challenges, and inspect proofs in one place.
+<img src="./public/readme/banner-features.png" alt="What's inside" width="100%" />
 
----
+<img src="./public/readme/modes.png" alt="Visualize, challenge and prove" width="100%" />
 
-## Key Features
+<details>
+<summary><picture><img src="./public/readme/drop-screens.gif" alt="9 routed screens" width="94%" align="middle" /></picture></summary>
+<br />
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>9 Routed Screens (<code>SCR-00</code> to <code>SCR-08</code>)</h3>
-      <ul>
-        <li><strong>Overview Hub</strong> for quick navigation</li>
-        <li><strong>5 Interactive Case Study Workbenches</strong></li>
-        <li><strong>Learner Mastery Dashboard</strong> with Recharts progress chart &amp; search</li>
-        <li><strong>15-Challenge Arena</strong> for timed/scored practice</li>
-        <li><strong>Global Leaderboard</strong> with Saved Tree Gallery</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>Standardized 3-Mode Workbench</h3>
-      <ul>
-        <li><code>Algorithm Visualizer</code> - timeline scrubber (<code>0.5x</code> to <code>3x</code>), live memory/call stack inspector, and synchronized line tracer</li>
-        <li><code>Interactive Challenge</code> - auto-graded goals with instant feedback</li>
-        <li><code>Theory &amp; Proof</code> - simple analogies, time/space breakdowns, rules, edge cases, and step-by-step mathematical proofs</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>Expression &amp; Inorder Binary Trees</h3>
-      <ul>
-        <li>Supports balanced <strong>Inorder sequences</strong> (e.g., <code>D, B, E, A, F, C, G</code>)</li>
-        <li>Supports <strong>algebraic infix expressions</strong> with explicit or implicit multiplication (e.g., <code>A+B^C/D*E^F-G*H</code>, <code>A+BC/DEF-GH</code>)</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>Offline-Resilient Persistence</h3>
-      <ul>
-        <li>Validates all API requests with <strong>Zod</strong> before Prisma database writes</li>
-        <li>Automatically falls back to <code>localStorage</code> (<code>dsa_portfolio_cache_v1</code>) when database credentials are absent or unreachable</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+| Screen | What it's for |
+| :--- | :--- |
+| **Overview Hub** | Quick navigation |
+| **Case Study Workbenches** (5 screens) | Interactive sandboxes |
+| **Learner Mastery Dashboard** | Recharts progress chart and search |
+| **15-Challenge Arena** | Timed and scored practice |
+| **Global Leaderboard** | Rankings and a Saved Tree Gallery |
 
----
+</details>
 
-## Interactive Case Studies
+<details>
+<summary><picture><img src="./public/readme/drop-modes.gif" alt="3-mode workbench" width="94%" align="middle" /></picture></summary>
+<br />
 
-| Module | Route | Concept Focus |
-| :--- | :--- | :--- |
-| **Binary Tree** | `/case-studies/binary-tree` | Expression trees, Inorder construction, traversals |
-| **Binary Search Tree (BST)** | `/case-studies/bst` | Ordered insertion, search, balanced structures |
-| **Towers of Hanoi** | `/case-studies/hanoi` | Recursion, call stack trace, optimal moves (`2^n - 1`) |
-| **Queue Parking** | `/case-studies/queue-parking` | FIFO operations, enqueue/dequeue simulation |
-| **Stack Parking** | `/case-studies/stack-parking` | LIFO operations, push/pop simulation |
+| Mode | What you get |
+| :--- | :--- |
+| **Algorithm Visualizer** | Timeline scrubber (`0.5x` to `3x`), live memory and call stack inspector, synchronized line tracer |
+| **Interactive Challenge** | Auto-graded goals with instant feedback |
+| **Theory & Proof** | Analogies, time and space breakdowns, rules, edge cases, step-by-step proofs |
 
-> **Additional Routes:** `/dashboard` (Mastery Analytics), `/challenges` (15-Challenge Arena), `/leaderboard` (Global Standings & Saved Tree Gallery), and `/team` (Meet the Team).
+</details>
 
----
+<details>
+<summary><picture><img src="./public/readme/drop-trees.gif" alt="Expression and inorder binary trees" width="94%" align="middle" /></picture></summary>
+<br />
 
-## Tech Stack
+| Input | Example |
+| :--- | :--- |
+| **Balanced inorder sequence** | `D, B, E, A, F, C, G` |
+| **Infix, explicit multiplication** | `A+B^C/D*E^F-G*H` |
+| **Infix, implicit multiplication** | `A+BC/DEF-GH` |
+
+</details>
+
+<details>
+<summary><picture><img src="./public/readme/drop-offline.gif" alt="Offline-resilient persistence" width="94%" align="middle" /></picture></summary>
+<br />
+
+| Layer | Behavior |
+| :--- | :--- |
+| **Validation** | Zod checks all API requests before Prisma writes to the database |
+| **Fallback** | Uses `localStorage` (`dsa_portfolio_cache_v1`) when database credentials are absent or unreachable |
+
+</details>
+
+<a id="modules"></a>
+<br />
+
+<img src="./public/readme/banner-workbench.png" alt="Pick a workbench" width="100%" />
+
+<div align="center">
+
+Click a card to open it.
+
+<a href="https://krby-go.vercel.app/case-studies/binary-tree"><img src="./public/readme/card-tree.png" alt="Binary Tree" width="32%" /></a>
+<a href="https://krby-go.vercel.app/case-studies/bst"><img src="./public/readme/card-bst.png" alt="Binary Search Tree" width="32%" /></a>
+<a href="https://krby-go.vercel.app/case-studies/hanoi"><img src="./public/readme/card-hanoi.png" alt="Towers of Hanoi" width="32%" /></a>
+<a href="https://krby-go.vercel.app/case-studies/queue-parking"><img src="./public/readme/card-queue.png" alt="Queue Parking" width="32%" /></a>
+<a href="https://krby-go.vercel.app/case-studies/stack-parking"><img src="./public/readme/card-stack.png" alt="Stack Parking" width="32%" /></a>
+
+</div>
+
+More routes: [`/dashboard`](https://krby-go.vercel.app/dashboard) · [`/challenges`](https://krby-go.vercel.app/challenges) · [`/leaderboard`](https://krby-go.vercel.app/leaderboard) · [`/team`](https://krby-go.vercel.app/team)
+
+<a id="stack"></a>
+<br />
+
+<img src="./public/readme/banner-stack.png" alt="Built with" width="100%" />
 
 <div align="center">
 
@@ -110,20 +107,46 @@ An interactive Computer Science learning studio built with Next.js App Router, T
 
 </div>
 
----
+<a id="run"></a>
+<br />
 
-## Local Development
+<img src="./public/readme/banner-run.png" alt="Run it locally" width="100%" />
+
+**1. Install dependencies**
 
 ```bash
-# 1. Install dependencies
 npm install
+```
 
-# 2. Configure environment variables
+**2. Configure environment variables**
+
+```bash
 cp .env.example .env.local
+```
 
-# 3. Generate Prisma client & sync schema
+**3. Generate the Prisma client and sync the schema** (needs a live PostgreSQL `DATABASE_URL` / `DIRECT_URL`)
+
+```bash
 npx prisma generate
-npx prisma db push   # Requires live PostgreSQL DATABASE_URL / DIRECT_URL
+npx prisma db push
+```
 
-# 4. Start the development server
+**4. Start the development server**
+
+```bash
 npm run dev
+```
+
+<div align="center">
+<br />
+<a href="https://krby-go.vercel.app/"><img src="./public/readme/cta.png" alt="Play the KRBY.GO demo" width="100%" /></a>
+<br /><br />
+<img src="./public/readme/kirby.gif" width="130" alt="Kirby walking animation" />
+
+<br /><br />
+
+<a href="https://github.com/ynaquiem/krby-go/issues"><img src="./public/readme/btn-bug.png" height="44" alt="Report a bug" /></a>&nbsp;&nbsp;
+<a href="https://github.com/ynaquiem/krby-go/issues"><img src="./public/readme/btn-feature.png" height="44" alt="Request a feature" /></a>&nbsp;&nbsp;
+<a href="https://github.com/ynaquiem/krby-go/blob/main/LICENSE"><img src="./public/readme/btn-license.png" height="44" alt="MIT License" /></a>&nbsp;&nbsp;
+
+</div>
